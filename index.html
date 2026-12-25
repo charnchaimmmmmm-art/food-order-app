@@ -3,44 +3,115 @@
 <head>
 <meta charset="UTF-8">
 <title>Production Planning Timeline Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
 <style>
   :root {
-    --bg-canvas: #e9eff6;
+    --bg-canvas: #eef2f6;
     --surface: #ffffff;
-    --surface-soft: #f8fafc;
-    --border-soft: #cbd5e1;
+    --surface-subtle: #f8fafc;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
     --accent: #0f62fe;
-    --accent-soft: rgba(15, 98, 254, 0.12);
+    --accent-hover: #0043ce;
+    --accent-soft: rgba(15, 98, 254, 0.1);
   }
 
   * { box-sizing: border-box; }
   body {
-    background: radial-gradient(circle at top right, #dbeafe 0%, var(--bg-canvas) 45%, #e2e8f0 100%);
-    color: #0f172a;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    font-size: 0.82rem;
+    background: linear-gradient(180deg, #e6edf5 0%, var(--bg-canvas) 100%);
+    color: var(--ink);
+    font-family: 'Noto Sans Thai', 'Segoe UI', Tahoma, sans-serif;
+    font-size: 0.8rem;
     margin: 0;
+    font-variant-numeric: tabular-nums;
   }
 
-  .top-bar, .control-bar, .break-bar {
-    backdrop-filter: blur(8px);
-    background: rgba(255, 255, 255, 0.92);
-    border-bottom: 1px solid #d0d7de;
-    padding: 8px 14px;
-    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+  .app-header {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-light);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    position: sticky;
+    top: 0;
+    z-index: 50;
   }
-  .control-bar { background: rgba(248, 250, 252, 0.92); }
-  .break-bar { background: rgba(255, 253, 245, 0.95); border-bottom-color: #e2e8f0; padding: 6px 14px; }
+  .top-bar {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--ink);
+    padding-right: 10px;
+    border-right: 1px solid var(--border-light);
+  }
+  .brand-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0f62fe, #2563eb);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    box-shadow: 0 4px 10px rgba(15, 98, 254, 0.25);
+  }
+
+  .control-bar {
+    background: var(--surface-subtle);
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .break-bar {
+    background: #fcfcfd;
+    padding: 5px 14px;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .kpi-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px 0;
+  }
+  .kpi-card {
+    flex: 1 1 140px;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 6px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  }
+  .kpi-label { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
+  .kpi-value { font-size: 0.96rem; font-weight: 700; color: var(--ink); line-height: 1.15; }
+  .kpi-icon {
+    width: 28px; height: 28px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.8rem;
+  }
 
   .workspace {
     display: flex;
     gap: 10px;
-    padding: 10px;
-    height: calc(100vh - 134px);
+    padding: 8px 10px 10px;
+    height: calc(100vh - 186px);
+    min-height: 460px;
     overflow: hidden;
   }
   .gantt-panel {
@@ -50,130 +121,145 @@
     overflow: auto;
     background: var(--surface);
     border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    border: 1px solid var(--border);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
   }
   .pool-panel {
-    width: 325px;
-    min-width: 290px;
-    background: #f1f5f9;
+    width: 332px;
+    min-width: 292px;
+    background: #f8fafc;
     display: flex;
     flex-direction: column;
     border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    border: 1px solid var(--border);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
     overflow: hidden;
   }
 
   .gantt-table { border-collapse: collapse; table-layout: fixed; width: max-content; }
-  .gantt-table th, .gantt-table td { border: 1px solid #cbd5e1; padding: 0; vertical-align: middle; }
+  .gantt-table th, .gantt-table td { border: 1px solid #dbe2ea; padding: 0; vertical-align: middle; }
+  .gantt-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+  }
   .line-header-col {
-    width: 156px !important; min-width: 156px !important; max-width: 156px !important;
+    width: 162px !important; min-width: 162px !important; max-width: 162px !important;
     position: sticky; left: 0;
     background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%) !important;
     box-shadow: 2px 0 6px rgba(15, 23, 42, 0.05);
-    z-index: 10; padding: 5px 7px !important;
+    z-index: 12; padding: 5px 8px !important;
   }
-  .line-summary { font-size: 0.65rem; color: #475569; line-height: 1.25; margin-top: 2px; }
+  .gantt-table thead th.line-header-col { z-index: 25; }
+  .line-summary { font-size: 0.66rem; color: #475569; line-height: 1.25; margin-top: 2px; }
+  .util-bar {
+    height: 4px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 3px;
+  }
+  .util-bar > span { display: block; height: 100%; background: #0f62fe; border-radius: 999px; }
+
   .btn-remove-line { border: none; background: transparent; color: #dc3545; padding: 0 3px; font-size: 0.8rem; line-height: 1; cursor: pointer; opacity: 0.75; transition: transform 0.15s ease, opacity 0.15s ease; }
   .btn-remove-line:hover { opacity: 1; transform: scale(1.15); }
   .time-slot-header {
-    background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
     text-align: center; font-weight: 600; color: #334155;
-    height: 28px; font-size: 0.75rem; white-space: nowrap; overflow: hidden;
-    letter-spacing: 0.01em;
+    height: 30px; font-size: 0.73rem; white-space: nowrap; overflow: hidden;
   }
   .line-row { height: 78px; }
-  .line-track { position: relative; height: 76px; background-color: #ffffff; overflow: hidden; transition: background 0.18s ease, box-shadow 0.18s ease; }
+  .line-track {
+    position: relative; height: 76px;
+    background-color: #ffffff;
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc(60px * var(--scale, 1.5) - 1px),
+      rgba(148, 163, 184, 0.16) calc(60px * var(--scale, 1.5) - 1px),
+      rgba(148, 163, 184, 0.16) calc(60px * var(--scale, 1.5))
+    );
+    overflow: hidden; transition: background 0.18s ease, box-shadow 0.18s ease;
+  }
   .line-track.drag-over {
-    background: linear-gradient(90deg, rgba(34, 197, 94, 0.12), rgba(16, 185, 129, 0.22)) !important;
+    background-color: rgba(34, 197, 94, 0.1) !important;
     box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.55);
   }
 
   .gantt-block {
-    position: absolute; top: 4px; height: 68px; border-radius: 7px;
-    padding: 4px 6px; font-size: 0.7rem; line-height: 1.22; overflow: hidden;
-    cursor: pointer; border: 1px solid rgba(0,0,0,0.22);
-    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease;
-    animation: blockPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    position: absolute; top: 4px; height: 68px; border-radius: 8px;
+    padding: 5px 7px; font-size: 0.7rem; line-height: 1.24; overflow: hidden;
+    cursor: pointer; border: 1px solid rgba(15,23,42,0.18);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    animation: blockPopIn 0.24s ease both;
     z-index: 4;
   }
   .gantt-block:hover {
     z-index: 20;
-    transform: translateY(-2px) scaleY(1.04);
-    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
-    filter: brightness(1.03);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.2);
+    filter: brightness(1.02);
   }
   .gantt-block.drop-target-block { outline: 2px dashed #0284c7; z-index: 25; }
   .gantt-block.urgent-block {
     outline: 2px solid #dc2626;
-    animation: blockPopIn 0.28s ease both, urgentPulse 2s ease-in-out infinite;
+    animation: blockPopIn 0.24s ease both, urgentPulse 2s ease-in-out infinite;
   }
   .gantt-block.tykp-empty { border-style: dashed; }
-  .block-meta { font-size: 0.65rem; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .block-meta { font-size: 0.64rem; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
   @keyframes blockPopIn {
-    from { opacity: 0; transform: translateY(6px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   @keyframes urgentPulse {
-    0%, 100% { box-shadow: 0 0 0 1px #dc2626, 0 2px 6px rgba(220, 38, 38, 0.25); }
-    50% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.35), 0 4px 12px rgba(220, 38, 38, 0.45); }
+    0%, 100% { box-shadow: 0 0 0 1px #dc2626, 0 2px 6px rgba(220, 38, 38, 0.22); }
+    50% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28), 0 4px 12px rgba(220, 38, 38, 0.4); }
   }
 
   .break-overlay {
     position: absolute; top: 0; bottom: 0;
     background: repeating-linear-gradient(
       -45deg,
-      rgba(71, 85, 105, 0.16),
-      rgba(71, 85, 105, 0.16) 8px,
-      rgba(148, 163, 184, 0.28) 8px,
-      rgba(148, 163, 184, 0.28) 16px
+      rgba(71, 85, 105, 0.14),
+      rgba(71, 85, 105, 0.14) 7px,
+      rgba(148, 163, 184, 0.25) 7px,
+      rgba(148, 163, 184, 0.25) 14px
     );
-    background-size: 28px 28px;
-    animation: breakStripeMove 9s linear infinite;
-    border-left: 1px dashed #475569; border-right: 1px dashed #475569;
+    border-left: 1px dashed #64748b; border-right: 1px dashed #64748b;
     pointer-events: none; z-index: 2;
   }
-  @keyframes breakStripeMove {
-    0% { background-position: 0 0; }
-    100% { background-position: 28px 0; }
-  }
   .break-label {
-    font-size: 0.62rem; color: #334155; font-weight: 700;
+    font-size: 0.6rem; color: #334155; font-weight: 700;
     writing-mode: vertical-rl; text-orientation: mixed;
     display: flex; align-items: center; justify-content: center; height: 100%;
   }
 
   .job-card {
-    background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid #94a3b8;
-    border-radius: 9px; padding: 7px 9px; margin-bottom: 8px; cursor: grab;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-    animation: cardSlideIn 0.24s ease both;
+    background: #fff; border: 1px solid #dbe2ea; border-left: 4px solid #94a3b8;
+    border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; cursor: grab;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
   }
   .job-card:hover {
-    transform: translateX(-2px) translateY(-1px);
-    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
-  }
-  @keyframes cardSlideIn {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+    border-color: #94a3b8;
   }
   .job-card.tykp-empty { border-left-style: dashed; background: #f8fafc; }
   .job-card.carry-over-card { border-color: #fca5a5; background: #fffafa; }
-  .job-card.urgent-card { border-color: #ef4444; background: #fff5f5; box-shadow: 0 0 0 1px rgba(239,68,68,0.22); }
+  .job-card.urgent-card { border-color: #ef4444; background: #fff5f5; }
   .job-card:active { cursor: grabbing; }
   .tykp-swatch {
     display: inline-block; width: 10px; height: 10px; border-radius: 2px;
     border: 1px solid rgba(15, 23, 42, 0.25); vertical-align: middle; margin-right: 4px;
   }
   .step-badge {
-    display: inline-block; background: #e2e8f0; color: #1e293b;
-    border-radius: 3px; padding: 1px 4px; font-size: 0.66rem; margin-right: 3px; margin-top: 2px;
+    display: inline-block; background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0;
+    border-radius: 4px; padding: 1px 5px; font-size: 0.64rem; margin-right: 3px; margin-top: 3px;
   }
   .pool-list { flex: 1; overflow-y: auto; padding: 8px; }
+
+  .btn, .form-control, .form-select { border-radius: 8px; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
   #loadingOverlay {
     display: none; position: fixed; inset: 0;
@@ -182,59 +268,34 @@
   }
 
   #uiToastContainer {
-    position: fixed;
-    top: 18px;
-    right: 18px;
-    z-index: 4000;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    pointer-events: none;
+    position: fixed; top: 18px; right: 18px; z-index: 4000;
+    display: flex; flex-direction: column; gap: 10px; pointer-events: none;
     max-width: min(360px, calc(100vw - 32px));
   }
   .ui-toast {
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: rgba(15, 23, 42, 0.96);
-    color: #f8fafc;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    border-left: 4px solid #38bdf8;
-    border-radius: 12px;
-    padding: 12px 16px;
+    pointer-events: auto; display: flex; align-items: center; gap: 10px;
+    background: rgba(15, 23, 42, 0.96); color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.22); border-left: 4px solid #38bdf8;
+    border-radius: 12px; padding: 11px 15px;
     box-shadow: 0 16px 36px rgba(15, 23, 42, 0.28);
-    backdrop-filter: blur(10px);
-    font-size: 0.84rem;
-    font-weight: 500;
-    animation: toastSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    backdrop-filter: blur(10px); font-size: 0.82rem; font-weight: 500;
+    animation: toastSlideIn 0.24s ease both;
   }
-  .ui-toast.is-hiding {
-    opacity: 0;
-    transform: translateX(18px);
-    transition: opacity 0.22s ease, transform 0.22s ease;
-  }
+  .ui-toast.is-hiding { opacity: 0; transform: translateX(16px); transition: opacity 0.2s ease, transform 0.2s ease; }
   .ui-toast-icon {
-    width: 24px;
-    height: 24px;
-    border-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    font-size: 0.78rem;
+    width: 24px; height: 24px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   @keyframes toastSlideIn {
-    from { opacity: 0; transform: translateX(20px) scale(0.98); }
-    to { opacity: 1; transform: translateX(0) scale(1); }
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 992px) {
     .workspace { flex-direction: column; height: auto; overflow: visible; }
     .gantt-panel { min-height: 360px; }
-    .pool-panel { width: 100%; min-width: 0; max-height: 420px; }
+    .pool-panel { width: 100%; min-width: 0; max-height: 440px; }
   }
-
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -251,107 +312,154 @@
 
 <div id="uiToastContainer" aria-live="polite"></div>
 
-<div class="top-bar d-flex justify-content-between align-items-center flex-wrap gap-2">
-  <div class="d-flex align-items-center gap-2 flex-wrap">
-    <span class="badge bg-primary px-2 py-1"><i class="fa-solid fa-calendar-day me-1"></i>วันวางแผน:</span>
-    <input type="date" id="planDate" class="form-control form-control-sm" style="width:auto;" onchange="onPlanDateChange()">
-    <span class="fw-bold text-dark" id="currentDateLabel">Lines A - Horizontal</span>
-    <span class="badge bg-warning text-dark d-none" id="unsavedBadge"><i class="fa-solid fa-circle-exclamation me-1"></i>ยังไม่บันทึก</span>
-    <span class="text-muted small ms-1" id="statusMsg">กำลังโหลดข้อมูล...</span>
-  </div>
-  <div class="d-flex gap-1 flex-wrap align-items-center">
-    <div class="input-group input-group-sm" style="width: 195px;">
-      <span class="input-group-text bg-light fw-bold">ผู้ใช้</span>
-      <input type="text" id="plannerName" class="form-control" value="chanchai.d" placeholder="ชื่อผู้ใช้" oninput="onPlannerIdentityChange()">
+<header class="app-header">
+  <div class="top-bar d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div class="brand-mark">
+        <span class="brand-icon"><i class="fa-solid fa-industry"></i></span>
+        <span>Production Planning</span>
+      </div>
+      <div class="input-group input-group-sm" style="width:auto;">
+        <span class="input-group-text bg-white text-muted"><i class="fa-regular fa-calendar"></i></span>
+        <input type="date" id="planDate" class="form-control" onchange="onPlanDateChange()">
+      </div>
+      <span class="fw-semibold text-dark" id="currentDateLabel">Lines A - Horizontal</span>
+      <span class="badge bg-warning text-dark d-none" id="unsavedBadge"><i class="fa-solid fa-circle-exclamation me-1"></i>ยังไม่บันทึก</span>
+      <span class="text-muted small" id="statusMsg">กำลังโหลดข้อมูล...</span>
     </div>
-    <span class="badge bg-danger" id="roleBadge">สิทธิ์: สิทธิ์สูงสุด</span>
-    <button class="btn btn-outline-dark btn-sm d-none" id="btnOpenPermissions" onclick="openPermissionsModal()"><i class="fa-solid fa-user-shield me-1"></i>เปิดสิทธิ์การใช้งาน</button>
-    <button class="btn btn-outline-primary btn-sm" id="btnAddLine" onclick="addNewLine()"><i class="fa-solid fa-plus me-1"></i>เพิ่มไลน์</button>
-    <button class="btn btn-outline-secondary btn-sm" id="btnResetLines" onclick="resetLinesToDefault()" title="รีเซ็ตไลน์กลับเป็นค่าเริ่มต้น"><i class="fa-solid fa-arrows-rotate me-1"></i>รีเซ็ตไลน์</button>
-    <button class="btn btn-outline-secondary btn-sm" id="btnResetSchedule" onclick="resetScheduleConfigForCurrentDate()" title="รีเซ็ตเวลาทำงานและเบรกกลับเป็นค่าเริ่มต้น"><i class="fa-solid fa-clock me-1"></i>รีเซ็ตเวลาวันนี้</button>
-    <button class="btn btn-outline-info btn-sm text-dark" onclick="openHistoryModal()"><i class="fa-solid fa-clock-rotate-left me-1"></i>ดูแผนย้อนหลัง</button>
-    <button class="btn btn-outline-primary btn-sm" onclick="openSearchPlanModal()"><i class="fa-solid fa-magnifying-glass me-1"></i>ค้นหาแผนที่วางแล้ว</button>
-    <button class="btn btn-outline-secondary btn-sm" id="btnAutoPlan" onclick="autoPlan()"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Auto Plan</button>
-    <button class="btn btn-outline-warning btn-sm text-dark" id="btnClearPlan" onclick="clearPlan()"><i class="fa-solid fa-eraser me-1"></i>Clear Plan</button>
-    <button class="btn btn-outline-danger btn-sm" id="btnDeletePlan" onclick="deleteCurrentDatePlan()"><i class="fa-solid fa-trash me-1"></i>ลบแผนวันนี้</button>
-    <button class="btn btn-outline-dark btn-sm" onclick="loadData()"><i class="fa-solid fa-rotate me-1"></i>Refresh</button>
-    <button class="btn btn-primary btn-sm" id="btnSavePlan" onclick="savePlanToSheet()"><i class="fa-solid fa-floppy-disk me-1"></i>Save</button>
-    <button class="btn btn-success btn-sm" onclick="exportExcelForm()"><i class="fa-solid fa-file-excel me-1"></i>Export Excel</button>
-  </div>
-</div>
 
-<div class="control-bar d-flex flex-wrap align-items-center gap-2">
-  <div class="d-flex align-items-center gap-1">
-    <label class="small fw-bold mb-0">Scale:</label>
-    <select id="scaleSelect" class="form-select form-select-sm" style="width:auto;" onchange="renderGantt()">
-      <option value="1">1:30 (1px/นาที)</option>
-      <option value="1.5" selected>1:20 (1.5px/นาที)</option>
-      <option value="2">1:15 (2px/นาที)</option>
-      <option value="3">1:10 (3px/นาที)</option>
-      <option value="4">1:7.5 (4px/นาที)</option>
+    <div class="d-flex gap-1 flex-wrap align-items-center">
+      <div class="input-group input-group-sm" style="width: 176px;">
+        <span class="input-group-text bg-light text-muted"><i class="fa-regular fa-user"></i></span>
+        <input type="text" id="plannerName" class="form-control" value="chanchai.d" placeholder="ชื่อผู้ใช้" oninput="onPlannerIdentityChange()">
+      </div>
+      <span class="badge bg-danger px-2 py-2" id="roleBadge">สิทธิ์: สิทธิ์สูงสุด</span>
+      <button class="btn btn-outline-dark btn-sm d-none" id="btnOpenPermissions" onclick="openPermissionsModal()">
+        <i class="fa-solid fa-user-shield me-1"></i>สิทธิ์
+      </button>
+
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="fa-solid fa-sliders me-1"></i>จัดการแผน
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size:0.82rem;">
+          <li><button class="dropdown-item" id="btnAddLine" onclick="addNewLine()"><i class="fa-solid fa-plus me-2 text-primary"></i>เพิ่มไลน์</button></li>
+          <li><button class="dropdown-item" id="btnResetLines" onclick="resetLinesToDefault()"><i class="fa-solid fa-arrows-rotate me-2 text-secondary"></i>รีเซ็ตไลน์</button></li>
+          <li><button class="dropdown-item" id="btnResetSchedule" onclick="resetScheduleConfigForCurrentDate()"><i class="fa-solid fa-clock me-2 text-secondary"></i>รีเซ็ตเวลาวันนี้</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button class="dropdown-item" onclick="openHistoryModal()"><i class="fa-solid fa-clock-rotate-left me-2 text-info"></i>ดูแผนย้อนหลัง</button></li>
+          <li><button class="dropdown-item" onclick="openSearchPlanModal()"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i>ค้นหาแผนที่วางแล้ว</button></li>
+          <li><button class="dropdown-item" onclick="loadData()"><i class="fa-solid fa-rotate me-2 text-dark"></i>Refresh ข้อมูล</button></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><button class="dropdown-item text-warning-emphasis" id="btnClearPlan" onclick="clearPlan()"><i class="fa-solid fa-eraser me-2"></i>Clear Plan</button></li>
+          <li><button class="dropdown-item text-danger" id="btnDeletePlan" onclick="deleteCurrentDatePlan()"><i class="fa-solid fa-trash me-2"></i>ลบแผนวันนี้</button></li>
+        </ul>
+      </div>
+
+      <button class="btn btn-outline-primary btn-sm" id="btnAutoPlan" onclick="autoPlan()">
+        <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Auto Plan
+      </button>
+      <button class="btn btn-primary btn-sm fw-semibold" id="btnSavePlan" onclick="savePlanToSheet()">
+        <i class="fa-solid fa-floppy-disk me-1"></i>Save
+      </button>
+      <button class="btn btn-success btn-sm fw-semibold" onclick="exportExcelForm()">
+        <i class="fa-solid fa-file-excel me-1"></i>Export Excel
+      </button>
+    </div>
+  </div>
+
+  <div class="control-bar d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex align-items-center gap-1">
+      <label class="small fw-semibold text-secondary mb-0">Scale:</label>
+      <select id="scaleSelect" class="form-select form-select-sm" style="width:auto;" onchange="renderGantt()">
+        <option value="1">1:30</option>
+        <option value="1.5" selected>1:20</option>
+        <option value="2">1:15</option>
+        <option value="3">1:10</option>
+        <option value="4">1:7.5</option>
+      </select>
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <label class="small fw-semibold text-secondary mb-0">Start:</label>
+      <input type="time" id="startTime" class="form-control form-control-sm" value="08:15" style="width:auto;" onchange="onScheduleParamChange()">
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <label class="small fw-semibold text-secondary mb-0">End:</label>
+      <input type="time" id="endTime" class="form-control form-control-sm" value="16:40" style="width:auto;" onchange="onScheduleParamChange()">
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <label class="small fw-semibold text-secondary mb-0">รอ/งาน:</label>
+      <input type="number" id="bufferTime" class="form-control form-control-sm" value="5" min="0" style="width:58px;" onchange="onScheduleParamChange()">
+    </div>
+    <select id="dateFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderPool()">
+      <option value="">ทุกวันที่ (Gr)</option>
     </select>
+    <select id="palletFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderPool()">
+      <option value="">ทุก Pallet</option>
+    </select>
+    <select id="tykpFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderPool()">
+      <option value="">ทุก TYKP</option>
+      <option value="__EMPTY__">ไม่มี TYKP</option>
+      <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+      <option value="D">D</option><option value="E">E</option><option value="F">F</option>
+      <option value="G">G</option><option value="H">H</option><option value="I">I</option>
+      <option value="J">J</option><option value="K">K</option><option value="L">L</option>
+      <option value="M">M</option><option value="N">N</option><option value="O">O</option>
+      <option value="P">P</option><option value="Q">Q</option><option value="R">R</option>
+      <option value="__OTHER__">อื่นๆ</option>
+    </select>
+    <input type="text" id="searchInput" class="form-control form-control-sm" style="width:170px;" placeholder="ค้นหา JOB, Part, Name..." onkeyup="renderPool()">
+    <div class="form-check form-check-inline mb-0 ms-1">
+      <input class="form-check-input" type="checkbox" id="hidePrevPlanned" checked onchange="renderPool()">
+      <label class="form-check-label small fw-semibold text-secondary" for="hidePrevPlanned">ซ่อนงานวันก่อน</label>
+    </div>
   </div>
-  <div class="d-flex align-items-center gap-1">
-    <label class="small fw-bold mb-0">Start:</label>
-    <input type="time" id="startTime" class="form-control form-control-sm" value="08:15" style="width:auto;" onchange="onScheduleParamChange()">
-  </div>
-  <div class="d-flex align-items-center gap-1">
-    <label class="small fw-bold mb-0">End:</label>
-    <input type="time" id="endTime" class="form-control form-control-sm" value="16:40" style="width:auto;" onchange="onScheduleParamChange()">
-  </div>
-  <div class="d-flex align-items-center gap-1">
-    <label class="small fw-bold mb-0">รอ/งาน (น.):</label>
-    <input type="number" id="bufferTime" class="form-control form-control-sm" value="5" min="0" style="width:60px;" onchange="onScheduleParamChange()">
-  </div>
-  <select id="dateFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderPool()">
-    <option value="">ทุกวันที่ (Gr)</option>
-  </select>
-  <select id="palletFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderPool()">
-    <option value="">ทุก Pallet</option>
-  </select>
-  <select id="tykpFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderPool()">
-    <option value="">ทุก TYKP</option>
-    <option value="__EMPTY__">ไม่มี TYKP (ไม่ระบุ)</option>
-    <option value="A">A</option><option value="B">B</option><option value="C">C</option>
-    <option value="D">D</option><option value="E">E</option><option value="F">F</option>
-    <option value="G">G</option><option value="H">H</option><option value="I">I</option>
-    <option value="J">J</option><option value="K">K</option><option value="L">L</option>
-    <option value="M">M</option><option value="N">N</option><option value="O">O</option>
-    <option value="P">P</option><option value="Q">Q</option><option value="R">R</option>
-    <option value="__OTHER__">อื่นๆ (นอก A-R)</option>
-  </select>
-  <input type="text" id="searchInput" class="form-control form-control-sm" style="width:160px;" placeholder="ค้นหา JOB, Part, Name, GR..." onkeyup="renderPool()">
-  <div class="form-check form-check-inline mb-0 ms-1">
-    <input class="form-check-input" type="checkbox" id="hidePrevPlanned" checked onchange="renderPool()">
-    <label class="form-check-label small fw-bold" for="hidePrevPlanned">ซ่อนงานที่วางวันก่อนหน้าแล้ว</label>
-  </div>
-</div>
 
-<div class="break-bar d-flex flex-wrap align-items-center gap-3">
-  <span class="fw-bold text-secondary small"><i class="fa-solid fa-mug-hot me-1"></i>กำหนดเบรกของวันที่เลือก:</span>
-  <div class="d-flex align-items-center gap-1">
-    <span class="badge bg-info text-dark">เบรกย่อยเช้า</span>
-    <input type="time" id="amBreakStart" class="form-control form-control-sm" value="10:00" style="width:auto;" onchange="onScheduleParamChange()">
-    <input type="number" id="amBreakMins" class="form-control form-control-sm" value="10" min="0" style="width:55px;" onchange="onScheduleParamChange()">
-    <span class="small text-muted">น.</span>
+  <div class="break-bar d-flex flex-wrap align-items-center gap-3">
+    <span class="fw-semibold text-secondary small"><i class="fa-solid fa-mug-hot me-1"></i>เบรกวันนี้:</span>
+    <div class="d-flex align-items-center gap-1">
+      <span class="badge bg-info text-dark">เช้า</span>
+      <input type="time" id="amBreakStart" class="form-control form-control-sm" value="10:00" style="width:auto;" onchange="onScheduleParamChange()">
+      <input type="number" id="amBreakMins" class="form-control form-control-sm" value="10" min="0" style="width:52px;" onchange="onScheduleParamChange()">
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <span class="badge bg-secondary">เที่ยง</span>
+      <input type="time" id="lunchBreakStart" class="form-control form-control-sm" value="12:00" style="width:auto;" onchange="onScheduleParamChange()">
+      <input type="number" id="lunchBreakMins" class="form-control form-control-sm" value="40" min="0" style="width:52px;" onchange="onScheduleParamChange()">
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <span class="badge bg-warning text-dark">บ่าย</span>
+      <input type="time" id="pmBreakStart" class="form-control form-control-sm" value="14:30" style="width:auto;" onchange="onScheduleParamChange()">
+      <input type="number" id="pmBreakMins" class="form-control form-control-sm" value="10" min="0" style="width:52px;" onchange="onScheduleParamChange()">
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <span class="badge bg-danger">OT</span>
+      <input type="time" id="otBreakStart" class="form-control form-control-sm" value="16:40" style="width:auto;" onchange="onScheduleParamChange()">
+      <input type="number" id="otBreakMins" class="form-control form-control-sm" value="20" min="0" style="width:52px;" onchange="onScheduleParamChange()">
+    </div>
   </div>
-  <div class="d-flex align-items-center gap-1">
-    <span class="badge bg-secondary">พักเที่ยง</span>
-    <input type="time" id="lunchBreakStart" class="form-control form-control-sm" value="12:00" style="width:auto;" onchange="onScheduleParamChange()">
-    <input type="number" id="lunchBreakMins" class="form-control form-control-sm" value="40" min="0" style="width:55px;" onchange="onScheduleParamChange()">
-    <span class="small text-muted">น.</span>
+</header>
+
+<div class="kpi-strip">
+  <div class="kpi-card">
+    <div><div class="kpi-label">งานที่จัดลงไลน์</div><div class="kpi-value" id="kpiPlannedJobs">0</div></div>
+    <span class="kpi-icon bg-primary bg-opacity-10 text-primary"><i class="fa-solid fa-layer-group"></i></span>
   </div>
-  <div class="d-flex align-items-center gap-1">
-    <span class="badge bg-warning text-dark">เบรกบ่ายย่อย</span>
-    <input type="time" id="pmBreakStart" class="form-control form-control-sm" value="14:30" style="width:auto;" onchange="onScheduleParamChange()">
-    <input type="number" id="pmBreakMins" class="form-control form-control-sm" value="10" min="0" style="width:55px;" onchange="onScheduleParamChange()">
-    <span class="small text-muted">น.</span>
+  <div class="kpi-card">
+    <div><div class="kpi-label">QTY รวมในแผน</div><div class="kpi-value" id="kpiPlannedQty">0</div></div>
+    <span class="kpi-icon bg-success bg-opacity-10 text-success"><i class="fa-solid fa-cubes"></i></span>
   </div>
-  <div class="d-flex align-items-center gap-1">
-    <span class="badge bg-danger">เบรกโอที</span>
-    <input type="time" id="otBreakStart" class="form-control form-control-sm" value="16:40" style="width:auto;" onchange="onScheduleParamChange()">
-    <input type="number" id="otBreakMins" class="form-control form-control-sm" value="20" min="0" style="width:55px;" onchange="onScheduleParamChange()">
-    <span class="small text-muted">น.</span>
+  <div class="kpi-card">
+    <div><div class="kpi-label">ภาระงานเฉลี่ย</div><div class="kpi-value" id="kpiAvgUtil">0%</div></div>
+    <span class="kpi-icon bg-info bg-opacity-10 text-info"><i class="fa-solid fa-gauge-high"></i></span>
+  </div>
+  <div class="kpi-card">
+    <div><div class="kpi-label">งานด่วนคงค้าง</div><div class="kpi-value text-danger" id="kpiUrgent">0</div></div>
+    <span class="kpi-icon bg-danger bg-opacity-10 text-danger"><i class="fa-solid fa-fire"></i></span>
+  </div>
+  <div class="kpi-card">
+    <div><div class="kpi-label">ค้างจากวันก่อน</div><div class="kpi-value text-warning-emphasis" id="kpiCarryOver">0</div></div>
+    <span class="kpi-icon bg-warning bg-opacity-10 text-warning-emphasis"><i class="fa-solid fa-clock-rotate-left"></i></span>
   </div>
 </div>
 
@@ -362,19 +470,19 @@
 
   <div class="pool-panel">
     <div class="p-2 bg-white border-bottom d-flex justify-content-between align-items-center gap-1">
-      <span class="fw-bold text-secondary"><i class="fa-solid fa-boxes-stacked me-1"></i>รายการรองาน</span>
+      <span class="fw-bold text-dark"><i class="fa-solid fa-boxes-stacked me-1 text-primary"></i>รายการรองาน</span>
       <div class="d-flex align-items-center gap-1 flex-wrap justify-content-end">
         <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" id="btnFilterUrgent" style="font-size:0.72rem;" onclick="toggleUrgentFilter()">
-          <i class="fa-solid fa-fire me-1"></i>งานด่วน <span class="badge bg-danger ms-1" id="urgentCount">0</span>
+          <i class="fa-solid fa-fire me-1"></i>ด่วน <span class="badge bg-danger ms-1" id="urgentCount">0</span>
         </button>
         <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" id="btnFilterCarryOver" style="font-size:0.72rem;" onclick="toggleCarryOverFilter()">
-          ค้างวันก่อน <span class="badge bg-danger ms-1" id="carryOverCount">0</span>
+          ค้าง <span class="badge bg-danger ms-1" id="carryOverCount">0</span>
         </button>
         <span class="badge bg-primary" id="poolCount">0</span>
       </div>
     </div>
     <div class="px-2 py-1 bg-light border-bottom d-flex align-items-center gap-1">
-      <span class="small text-muted fw-bold"><i class="fa-solid fa-arrow-down-short-wide me-1"></i>เรียง:</span>
+      <span class="small text-muted fw-semibold"><i class="fa-solid fa-arrow-down-short-wide me-1"></i>เรียง:</span>
       <select id="poolSortSelect" class="form-select form-select-sm py-0" style="font-size:0.74rem; height:24px;" onchange="renderPool()">
         <option value="default">ต้นฉบับ</option>
         <option value="pallet_asc">Pallet: น้อย → มาก</option>
@@ -572,6 +680,15 @@
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbxoUvx-4RR5DfiSFqB-EWzbF5ruF_iX-wTRnKTRP3CuikJIooQVxsLK4x85JMrAng5n/exec';
 
+function escapeHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function showUiToast(message, type) {
   var box = document.getElementById('uiToastContainer');
   if (!box) return;
@@ -590,12 +707,12 @@ function showUiToast(message, type) {
     '<span class="ui-toast-icon" style="background:' + cfg.bg + ';color:' + cfg.color + ';">' +
       '<i class="fa-solid ' + cfg.icon + '"></i>' +
     '</span>' +
-    '<span>' + String(message || '') + '</span>';
+    '<span>' + escapeHtml(message) + '</span>';
 
   box.appendChild(el);
   setTimeout(function() {
     el.classList.add('is-hiding');
-    setTimeout(function() { el.remove(); }, 240);
+    setTimeout(function() { el.remove(); }, 220);
   }, 2600);
 }
 
@@ -617,15 +734,15 @@ function showConfirmDialog(message, onConfirm, options) {
 
   card.innerHTML =
     '<div style="padding:18px 20px 10px;font-weight:700;font-size:0.95rem;color:#0f172a;">' +
-      (opts.title || 'ยืนยันการทำรายการ') +
+      escapeHtml(opts.title || 'ยืนยันการทำรายการ') +
     '</div>' +
     '<div style="padding:0 20px 18px;font-size:0.86rem;color:#475569;line-height:1.5;">' +
-      String(message || '') +
+      escapeHtml(message) +
     '</div>' +
     '<div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;background:#f8fafc;border-top:1px solid #e2e8f0;">' +
       '<button type="button" id="btnConfirmCancel" class="btn btn-light btn-sm border px-3">ยกเลิก</button>' +
       '<button type="button" id="btnConfirmOk" class="btn ' + (opts.danger ? 'btn-danger' : 'btn-primary') + ' btn-sm px-3">' +
-        (opts.okText || 'ยืนยัน') +
+        escapeHtml(opts.okText || 'ยืนยัน') +
       '</button>' +
     '</div>';
 
@@ -734,6 +851,21 @@ var onlyCarryOverMode = false;
 var onlyUrgentMode = false;
 var isServerBusy = false;
 
+function updateKpiStrip(avgUtil) {
+  var plannedJobs = 0, plannedQty = 0;
+  LINES.forEach(function(ln) {
+    var items = lineAssignments[ln] || [];
+    plannedJobs += items.length;
+    items.forEach(function(j) { plannedQty += Number(j.qty) || 0; });
+  });
+  var setText = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+  setText('kpiPlannedJobs', plannedJobs.toLocaleString());
+  setText('kpiPlannedQty', plannedQty.toLocaleString());
+  setText('kpiAvgUtil', (avgUtil || 0) + '%');
+  setText('kpiUrgent', document.getElementById('urgentCount') ? document.getElementById('urgentCount').textContent : '0');
+  setText('kpiCarryOver', document.getElementById('carryOverCount') ? document.getElementById('carryOverCount').textContent : '0');
+}
+
 function normalizeUserKey(u) { return String(u || '').trim().toLowerCase(); }
 function getCurrentUsername() { var el = document.getElementById('plannerName'); return (el && el.value ? el.value : 'chanchai.d').trim(); }
 function resolveUserRole(username) {
@@ -751,9 +883,9 @@ function applyRolePermissionsUI() {
   var badge = document.getElementById('roleBadge');
   var btnPerm = document.getElementById('btnOpenPermissions');
   if (badge) {
-    if (currentUserRole === 'admin') { badge.className = 'badge bg-danger'; badge.textContent = 'สิทธิ์: สิทธิ์สูงสุด'; }
-    else if (currentUserRole === 'planner') { badge.className = 'badge bg-primary'; badge.textContent = 'สิทธิ์: คนวางแผน'; }
-    else { badge.className = 'badge bg-secondary'; badge.textContent = 'สิทธิ์: ดูอย่างเดียว'; }
+    if (currentUserRole === 'admin') { badge.className = 'badge bg-danger px-2 py-2'; badge.textContent = 'สิทธิ์: สิทธิ์สูงสุด'; }
+    else if (currentUserRole === 'planner') { badge.className = 'badge bg-primary px-2 py-2'; badge.textContent = 'สิทธิ์: คนวางแผน'; }
+    else { badge.className = 'badge bg-secondary px-2 py-2'; badge.textContent = 'สิทธิ์: ดูอย่างเดียว'; }
   }
   if (btnPerm) btnPerm.classList.toggle('d-none', !canManagePermissions());
 
@@ -799,8 +931,8 @@ function renderPermissionsTable() {
   tbody.innerHTML = keys.map(function(k) {
     var rec = permissionsMap[k], isSuper = (k === 'chanchai.d');
     var roleText = rec.role === 'admin' ? 'สิทธิ์สูงสุด' : (rec.role === 'planner' ? 'คนวางแผน' : 'ดูอย่างเดียว');
-    var delBtn = isSuper ? '<span class="text-muted small">หลัก</span>' : '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removePermissionUser(\'' + k.replace(/'/g, "\\'") + '\')">ลบ</button>';
-    return '<tr><td><b>' + rec.username + '</b></td><td><span class="badge ' + (rec.role === 'admin' ? 'bg-danger' : 'bg-primary') + '">' + roleText + '</span></td><td>' + delBtn + '</td></tr>';
+    var delBtn = isSuper ? '<span class="text-muted small">หลัก</span>' : '<button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removePermissionUser(\'' + escapeHtml(k) + '\')">ลบ</button>';
+    return '<tr><td><b>' + escapeHtml(rec.username) + '</b></td><td><span class="badge ' + (rec.role === 'admin' ? 'bg-danger' : 'bg-primary') + '">' + roleText + '</span></td><td>' + delBtn + '</td></tr>';
   }).join('');
 }
 
@@ -913,7 +1045,7 @@ function normalizePlannedKeyList(keys) {
 }
 function normalizeJobKey(item) { if (!item) return ''; if (item.splitId) return 'SPLIT:' + String(item.splitId); var jNo = cleanJobKeyStr(item.jobNo); return jNo ? ('JOB:' + jNo) : ('ID:' + String(item.id || '')); }
 function getBaseJobKey(item) { if (!item) return ''; var jNo = cleanJobKeyStr(item.jobNo); return jNo ? ('JOB:' + jNo) : ('ID:' + String(item.id || '')); }
-function buildSplitBadgeHtml(item) { if (!item || !item.splitRemark) return ''; var cls = item.isRemainSplit ? 'bg-warning text-dark' : 'bg-info text-dark'; return '<span class="badge ' + cls + ' ms-1" style="font-size:0.62rem;">' + item.splitRemark + '</span>'; }
+function buildSplitBadgeHtml(item) { if (!item || !item.splitRemark) return ''; var cls = item.isRemainSplit ? 'bg-warning text-dark' : 'bg-info text-dark'; return '<span class="badge ' + cls + ' ms-1" style="font-size:0.62rem;">' + escapeHtml(item.splitRemark) + '</span>'; }
 function getStatusRankClient(statusStr) { var norm = String(statusStr || '').replace(/\s+/g, ' ').trim().toLowerCase(); if (!norm) return -1; for (var i = 0; i < STATUS_PROGRESSION_ORDER.length; i++) if (STATUS_PROGRESSION_ORDER[i].toLowerCase() === norm) return i; return 0; }
 function pickLatestStatusClient(a, b) { var sa = String(a || '').trim(), sb = String(b || '').trim(); if (!sa) return sb; if (!sb) return sa; return getStatusRankClient(sb) >= getStatusRankClient(sa) ? sb : sa; }
 function deduplicateJobsByJobNo(list) { var map = {}; (list || []).forEach(function(item, idx) { var k = normalizeJobKey(item) || ('IDX_' + idx); if (!map[k]) map[k] = Object.assign({}, item); else map[k] = Object.assign({}, item, { status: pickLatestStatusClient(map[k].status, item.status) }); }); return Object.keys(map).map(function(k) { return map[k]; }); }
@@ -948,7 +1080,7 @@ function restoreProblemJob(jobKey) {
 function renderProblemRestoreHintHtml() {
   var keys = Object.keys(problemJobsMap); if (!keys.length) return '';
   return '<div class="mt-3 p-2 bg-light border rounded small"><div class="fw-bold text-secondary mb-1">รายการที่ลบออก (' + keys.length + '):</div>' +
-    keys.map(function(k) { var p = problemJobsMap[k]; return '<div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span><b>' + (p.jobNo || '-') + '</b></span><button type="button" class="btn btn-outline-success btn-sm py-0 px-2" onclick="restoreProblemJob(\'' + k.replace(/'/g, "\\'") + '\')">กู้คืน</button></div>'; }).join('') + '</div>';
+    keys.map(function(k) { var p = problemJobsMap[k]; return '<div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span><b>' + escapeHtml(p.jobNo || '-') + '</b></span><button type="button" class="btn btn-outline-success btn-sm py-0 px-2" onclick="restoreProblemJob(\'' + escapeHtml(k) + '\')">กู้คืน</button></div>'; }).join('') + '</div>';
 }
 function isFinishedStatus(st) { return FINISHED_STATUSES_LOWER.indexOf(String(st || '').trim().toLowerCase()) !== -1; }
 function isUrgentJob(item) { var jNo = item && item.jobNo ? String(item.jobNo).trim().toUpperCase() : ''; return !!jNo && urgentJobNos.indexOf(jNo) !== -1; }
@@ -1170,6 +1302,7 @@ function applySavedRowsToLines(savedRows, dateStr) {
 }
 
 function proceedChangePlanDate(selectedDate) {
+  document.getElementById('planDate').value = selectedDate;
   lastConfirmedPlanDate = selectedDate; clearUnsaved(); applyScheduleConfigToInputs(selectedDate); applyLinesForSelectedDate(selectedDate); clearPlan(true);
   document.getElementById('statusMsg').textContent = 'กำลังโหลด...';
   runServer('getPlannedKeysBeforeDate', [selectedDate], 'กำลังตรวจสอบ...', function(prevKeys) {
@@ -1185,11 +1318,11 @@ function onPlanDateChange() {
   if (suppressDateChangeGuard) { suppressDateChangeGuard = false; return; }
   var selectedDate = document.getElementById('planDate').value; if (!selectedDate) return;
   if (hasUnsavedChanges) {
+    suppressDateChangeGuard = true;
+    document.getElementById('planDate').value = lastConfirmedPlanDate;
     showConfirmDialog('มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการเปลี่ยนวันที่ใช่หรือไม่?', function() {
       proceedChangePlanDate(selectedDate);
     }, { title: 'ยืนยันการเปลี่ยนวันที่', okText: 'เปลี่ยนวันที่' });
-    suppressDateChangeGuard = true;
-    document.getElementById('planDate').value = lastConfirmedPlanDate;
     return;
   }
   proceedChangePlanDate(selectedDate);
@@ -1231,7 +1364,7 @@ function populateFilters() {
 }
 function getAssignedIds() { var ids = []; LINES.forEach(function(ln) { (lineAssignments[ln] || []).forEach(function(item) { ids.push(item.id); }); }); return ids; }
 function getAssignedJobKeys() { var keys = []; LINES.forEach(function(ln) { (lineAssignments[ln] || []).forEach(function(item) { var k = normalizeJobKey(item); if (k && keys.indexOf(k) === -1) keys.push(k); }); }); return keys; }
-function buildStepsHtml(item) { var cols = [{ label: 'S1', val: item.step1 }, { label: 'S2', val: item.step2 }, { label: 'S3', val: item.step3 }, { label: 'S4', val: item.step4 }, { label: 'S5', val: item.step5 }, { label: 'S6', val: item.step6 }]; var badges = cols.filter(function(c) { return c.val !== undefined && String(c.val).trim() !== ''; }).map(function(c) { return '<span class="step-badge"><b>' + c.label + ':</b> ' + c.val + '</span>'; }); return badges.length ? '<div class="mt-1">' + badges.join('') + '</div>' : ''; }
+function buildStepsHtml(item) { var cols = [{ label: 'S1', val: item.step1 }, { label: 'S2', val: item.step2 }, { label: 'S3', val: item.step3 }, { label: 'S4', val: item.step4 }, { label: 'S5', val: item.step5 }, { label: 'S6', val: item.step6 }]; var badges = cols.filter(function(c) { return c.val !== undefined && String(c.val).trim() !== ''; }).map(function(c) { return '<span class="step-badge"><b>' + c.label + ':</b> ' + escapeHtml(c.val) + '</span>'; }); return badges.length ? '<div class="mt-1">' + badges.join('') + '</div>' : ''; }
 
 function renderPool() {
   var pool = document.getElementById('unassignedPool'), q = document.getElementById('searchInput').value.toLowerCase().trim();
@@ -1261,6 +1394,7 @@ function renderPool() {
   list = sortPoolList(list);
   var seenPoolKeys = {}; list = list.filter(function(item) { var k = normalizeJobKey(item); if (!k) return true; if (seenPoolKeys[k]) return false; seenPoolKeys[k] = true; return true; });
   document.getElementById('poolCount').textContent = list.length;
+  updateKpiStrip();
 
   if (!list.length) { pool.innerHTML = '<div class="text-center text-muted small py-4">ไม่มีรายการรองาน</div>'; applyRolePermissionsUI(); return; }
 
@@ -1269,11 +1403,11 @@ function renderPool() {
     var isSameDate = sameDatePlannedKeys.indexOf(getJobMatchKey(item)) !== -1;
     var cardExtraClass = (tTheme.isEmpty ? ' tykp-empty' : '') + (isUrg ? ' urgent-card' : '') + (isCarry ? ' carry-over-card' : '');
     var tykpBadgeText = tTheme.isEmpty ? tTheme.label : (String(item.tykp || '').trim().toUpperCase());
-    return '<div class="job-card ' + cardExtraClass + '" style="border-left-color:' + tTheme.border + ';" draggable="true" ondragstart="onDragStart(event, \'' + item.id + '\')" onclick="openJobDetailModal(\'' + item.id + '\')">' +
-      '<div class="d-flex justify-content-between align-items-center mb-1 gap-1"><div class="text-truncate" style="font-size:0.85rem;"><span class="fw-bolder text-dark">' + (item.jobNo || '-') + '</span>' + buildSplitBadgeHtml(item) + (isUrg ? '<span class="badge bg-danger ms-1">งานด่วน</span>' : '') + (isSameDate ? '<span class="badge bg-warning text-dark ms-1">วางวันนี้แล้ว</span>' : '') + (isCarry ? '<span class="badge bg-warning text-dark ms-1">ค้างวันก่อน (' + (effStatus || '-') + ')</span>' : '') + '</div><span class="badge bg-light text-dark border"><span class="tykp-swatch" style="background:' + tTheme.blockBg + ';"></span>' + tykpBadgeText + '</span></div>' +
-      '<div class="text-primary text-truncate mb-1" style="font-size:0.78rem;font-weight:500;">' + (item.partNo || '-') + '</div>' +
-      '<div class="text-dark text-truncate mb-1">' + (item.name || '-') + '</div>' +
-      '<div class="d-flex justify-content-between text-muted" style="font-size:0.72rem;"><span>Pallet: <b>' + (item.palletNo || '-') + '</b> | GR: <b>' + (item.gr || '-') + '</b> | ' + (item.secPerUnit || 0) + 'วิ/ชิ้น</span><span>QTY: <b class="text-danger">' + item.qty + '</b> | ⏱' + item.duration + 'น.</span></div>' + buildStepsHtml(item) + '</div>';
+    return '<div class="job-card ' + cardExtraClass + '" style="border-left-color:' + tTheme.border + ';" draggable="true" ondragstart="onDragStart(event, \'' + escapeHtml(item.id) + '\')" onclick="openJobDetailModal(\'' + escapeHtml(item.id) + '\')">' +
+      '<div class="d-flex justify-content-between align-items-center mb-1 gap-1"><div class="text-truncate" style="font-size:0.84rem;"><span class="fw-bold text-dark">' + escapeHtml(item.jobNo || '-') + '</span>' + buildSplitBadgeHtml(item) + (isUrg ? '<span class="badge bg-danger ms-1">ด่วน</span>' : '') + (isSameDate ? '<span class="badge bg-warning text-dark ms-1">วางวันนี้แล้ว</span>' : '') + (isCarry ? '<span class="badge bg-warning text-dark ms-1">ค้าง (' + escapeHtml(effStatus || '-') + ')</span>' : '') + '</div><span class="badge bg-light text-dark border"><span class="tykp-swatch" style="background:' + tTheme.blockBg + ';"></span>' + escapeHtml(tykpBadgeText) + '</span></div>' +
+      '<div class="text-primary text-truncate mb-1" style="font-size:0.77rem;font-weight:600;">' + escapeHtml(item.partNo || '-') + '</div>' +
+      '<div class="text-dark text-truncate mb-1">' + escapeHtml(item.name || '-') + '</div>' +
+      '<div class="d-flex justify-content-between text-muted" style="font-size:0.71rem;"><span>Pallet: <b>' + escapeHtml(item.palletNo || '-') + '</b> | ' + escapeHtml(item.secPerUnit || 0) + 'วิ/ชิ้น</span><span>QTY: <b class="text-danger">' + escapeHtml(item.qty) + '</b> | ' + escapeHtml(item.duration) + 'น.</span></div>' + buildStepsHtml(item) + '</div>';
   }).join('');
   applyRolePermissionsUI();
 }
@@ -1312,10 +1446,10 @@ function openJobDetailModal(jobId) {
   var info = findAnyJobById(jobId); if (!info) return;
   var job = info.job, list = info.isAssigned ? (lineAssignments[info.lineName] || []) : [], sc = getJobScheduleForExport(job), tTheme = getTykpTheme(job.tykp), allowEdit = canEditPlan();
   document.getElementById('jobDetailBody').innerHTML =
-    '<div class="row g-2 small"><div class="col-6"><b>ตำแหน่ง:</b> ' + (info.isAssigned ? (info.lineName + ' (' + (info.index + 1) + '/' + list.length + ')') : 'รายการรองาน') + '</div>' +
-    '<div class="col-6"><b>สถานะ:</b> <span class="badge bg-info text-dark">' + (getEffectiveStatus(job) || '-') + '</span> <span class="badge bg-light text-dark border"><span class="tykp-swatch" style="background:' + tTheme.blockBg + ';"></span>' + (tTheme.isEmpty ? tTheme.label : (job.tykp || '-')) + '</span></div>' +
-    '<div class="col-6"><b>Part No.:</b> ' + (job.partNo || '-') + '</div><div class="col-6"><b>JOB No.:</b> ' + (job.jobNo || '-') + '</div>' +
-    '<div class="col-12"><b>ชื่อชิ้นงาน:</b> ' + (job.name || '-') + '</div><div class="col-12"><b>ช่วงเวลา:</b> ' + (sc.startStr || '-') + ' - ' + (sc.endStr || '-') + '</div></div><hr class="my-2">' +
+    '<div class="row g-2 small"><div class="col-6"><b>ตำแหน่ง:</b> ' + escapeHtml(info.isAssigned ? (info.lineName + ' (' + (info.index + 1) + '/' + list.length + ')') : 'รายการรองาน') + '</div>' +
+    '<div class="col-6"><b>สถานะ:</b> <span class="badge bg-info text-dark">' + escapeHtml(getEffectiveStatus(job) || '-') + '</span> <span class="badge bg-light text-dark border"><span class="tykp-swatch" style="background:' + tTheme.blockBg + ';"></span>' + escapeHtml(tTheme.isEmpty ? tTheme.label : (job.tykp || '-')) + '</span></div>' +
+    '<div class="col-6"><b>Part No.:</b> ' + escapeHtml(job.partNo || '-') + '</div><div class="col-6"><b>JOB No.:</b> ' + escapeHtml(job.jobNo || '-') + '</div>' +
+    '<div class="col-12"><b>ชื่อชิ้นงาน:</b> ' + escapeHtml(job.name || '-') + '</div><div class="col-12"><b>ช่วงเวลา:</b> ' + escapeHtml(sc.startStr || '-') + ' - ' + escapeHtml(sc.endStr || '-') + '</div></div><hr class="my-2">' +
     '<div class="row g-2 small align-items-end"><div class="col-4"><label class="form-label fw-bold mb-1">QTY</label><input type="number" id="editJobQty" class="form-control form-control-sm" min="0" value="' + (Number(job.qty) || 0) + '" oninput="recalcFromQtyAndSec()" ' + (allowEdit ? '' : 'disabled') + '></div>' +
     '<div class="col-4"><label class="form-label fw-bold mb-1">วิ/ชิ้น</label><input type="number" id="editJobSec" class="form-control form-control-sm" min="0" step="0.1" value="' + (Number(job.secPerUnit) || 0) + '" oninput="recalcFromQtyAndSec()" ' + (allowEdit ? '' : 'disabled') + '></div>' +
     '<div class="col-4"><label class="form-label fw-bold mb-1">นาที</label><div class="input-group input-group-sm"><input type="number" id="editJobDuration" class="form-control" min="0.1" step="0.1" value="' + (Number(job.duration) || 0) + '" ' + (allowEdit ? '' : 'disabled') + '><button type="button" class="btn btn-outline-secondary" onclick="recalcSecFromDuration()" ' + (allowEdit ? '' : 'disabled') + '><i class="fa-solid fa-calculator"></i></button></div></div></div>' + renderProblemRestoreHintHtml();
@@ -1358,8 +1492,8 @@ function renderGantt() {
   var totalWidthPx = Math.round((endMins - startMins) * pxPerMin), hourStart = Math.floor(startMins / 60), hourEnd = Math.ceil(endMins / 60);
   var headerCols = '<th class="line-header-col">Line No. / ภาระงาน</th>', colCount = 0;
   for (var h = hourStart; h < hourEnd; h++) { var s = Math.max(h * 60, startMins), e = Math.min((h + 1) * 60, endMins), w = Math.round((e - s) * pxPerMin); if (w > 0) { colCount++; headerCols += '<th class="time-slot-header" style="width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px;">' + minsToTime(s) + '-' + minsToTime(e) + '</th>'; } }
-  var overlaysHtml = breaks.map(function(brk) { return '<div class="break-overlay" style="left:' + Math.round((brk.start - startMins) * pxPerMin) + 'px;width:' + Math.max(Math.round(brk.mins * pxPerMin), 12) + 'px;"><span class="break-label">' + brk.label + '</span></div>'; }).join('');
-  computedSchedules = {}; var bodyRows = '';
+  var overlaysHtml = breaks.map(function(brk) { return '<div class="break-overlay" style="left:' + Math.round((brk.start - startMins) * pxPerMin) + 'px;width:' + Math.max(Math.round(brk.mins * pxPerMin), 12) + 'px;"><span class="break-label">' + escapeHtml(brk.label) + '</span></div>'; }).join('');
+  computedSchedules = {}; var bodyRows = '', sumUtil = 0;
   LINES.forEach(function(lineName, idx) {
     var items = lineAssignments[lineName] || [], cur = startMins, blocksHtml = '', totalQty = 0, totalDur = 0;
     items.forEach(function(job) {
@@ -1368,16 +1502,20 @@ function renderGantt() {
       computedSchedules[job.id] = { line: lineName, startMins: sp.startMins, endMins: sp.endMins, startStr: minsToTime(sp.startMins), endStr: minsToTime(sp.endMins) };
       var leftPx = Math.round((sp.startMins - startMins) * pxPerMin), widthPx = Math.max(Math.round((sp.endMins - sp.startMins) * pxPerMin), 36);
       var tTheme = getTykpTheme(job.tykp), extraCls = (tTheme.isEmpty ? ' tykp-empty' : '') + (isUrgentJob(job) ? ' urgent-block' : '');
-      blocksHtml += '<div class="gantt-block' + extraCls + '" style="left:' + leftPx + 'px;width:' + widthPx + 'px;background:' + tTheme.blockBg + ';color:' + tTheme.blockText + ';border-color:' + tTheme.border + ';" draggable="true" ondragstart="onDragStart(event, \'' + job.id + '\')" ondragover="onBlockDragOver(event)" ondragleave="onBlockDragLeave(event)" ondrop="dropToBlock(event, \'' + lineName + '\', \'' + job.id + '\')" onclick="handleBlockClick(\'' + job.id + '\')" ondblclick="handleBlockDblClick(\'' + job.id + '\')"><div class="fw-bold text-truncate">' + (job.partNo || job.jobNo) + ' | QTY: ' + job.qty + '</div><div class="block-meta">' + minsToTime(sp.startMins) + '-' + minsToTime(sp.endMins) + ' (' + dur + 'น.)' + (tTheme.isEmpty ? ' • ' + tTheme.label : '') + '</div></div>';
+      blocksHtml += '<div class="gantt-block' + extraCls + '" style="left:' + leftPx + 'px;width:' + widthPx + 'px;background:' + tTheme.blockBg + ';color:' + tTheme.blockText + ';border-color:' + tTheme.border + ';" draggable="true" ondragstart="onDragStart(event, \'' + escapeHtml(job.id) + '\')" ondragover="onBlockDragOver(event)" ondragleave="onBlockDragLeave(event)" ondrop="dropToBlock(event, \'' + escapeHtml(lineName) + '\', \'' + escapeHtml(job.id) + '\')" onclick="handleBlockClick(\'' + escapeHtml(job.id) + '\')" ondblclick="handleBlockDblClick(\'' + escapeHtml(job.id) + '\')"><div class="fw-bold text-truncate">' + escapeHtml(job.partNo || job.jobNo) + ' | ' + escapeHtml(job.qty) + '</div><div class="block-meta">' + minsToTime(sp.startMins) + '-' + minsToTime(sp.endMins) + ' (' + dur + 'น.)' + (tTheme.isEmpty ? ' • ' + tTheme.label : '') + '</div></div>';
       cur = sp.endMins + bufferMins;
     });
     var isCustomLine = DEFAULT_LINES.indexOf(lineName) === -1;
-    var removeBtnHtml = (isCustomLine && canEditPlan()) ? '<button type="button" class="btn-remove-line" onclick="removeCustomLine(\'' + lineName.replace(/'/g, "\\'") + '\')"><i class="fa-solid fa-circle-xmark"></i></button>' : '';
+    var removeBtnHtml = (isCustomLine && canEditPlan()) ? '<button type="button" class="btn-remove-line" onclick="removeCustomLine(\'' + escapeHtml(lineName) + '\')"><i class="fa-solid fa-circle-xmark"></i></button>' : '';
     var utilPct = Math.round((totalDur / netShiftMins) * 100);
-    bodyRows += '<tr class="line-row"><td class="line-header-col"><div class="d-flex justify-content-between align-items-center"><b>' + (idx + 1) + '</b>' + removeBtnHtml + '</div><span class="text-primary fw-bold">' + lineName + '</span> <span class="badge bg-secondary">' + items.length + '</span><div class="line-summary">QTY: <b>' + totalQty.toLocaleString() + '</b> | ' + utilPct + '%</div></td><td colspan="' + colCount + '" style="padding:0;width:' + totalWidthPx + 'px;"><div id="track_' + lineName + '" class="line-track" style="width:' + totalWidthPx + 'px;min-width:' + totalWidthPx + 'px;" ondragover="allowDrop(event)" ondragleave="removeDragOver(event)" ondrop="dropToLine(event, \'' + lineName + '\')">' + overlaysHtml + blocksHtml + '</div></td></tr>';
+    sumUtil += utilPct;
+    var barWidth = Math.min(100, Math.max(0, utilPct));
+    var barColor = utilPct >= 95 ? '#dc2626' : (utilPct >= 75 ? '#0f62fe' : '#16a34a');
+    bodyRows += '<tr class="line-row"><td class="line-header-col"><div class="d-flex justify-content-between align-items-center"><b>' + (idx + 1) + '</b>' + removeBtnHtml + '</div><span class="text-primary fw-bold">' + escapeHtml(lineName) + '</span> <span class="badge bg-secondary">' + items.length + '</span><div class="line-summary">QTY: <b>' + totalQty.toLocaleString() + '</b> | ' + utilPct + '%</div><div class="util-bar"><span style="width:' + barWidth + '%;background:' + barColor + ';"></span></div></td><td colspan="' + colCount + '" style="padding:0;width:' + totalWidthPx + 'px;"><div class="line-track" data-line="' + escapeHtml(lineName) + '" style="--scale:' + pxPerMin + ';width:' + totalWidthPx + 'px;min-width:' + totalWidthPx + 'px;" ondragover="allowDrop(event)" ondragleave="removeDragOver(event)" ondrop="dropToLine(event, \'' + escapeHtml(lineName) + '\')">' + overlaysHtml + blocksHtml + '</div></td></tr>';
   });
-  document.getElementById('ganttTable').style.width = (156 + totalWidthPx) + 'px';
+  document.getElementById('ganttTable').style.width = (162 + totalWidthPx) + 'px';
   document.getElementById('ganttTable').innerHTML = '<thead><tr>' + headerCols + '</tr></thead><tbody>' + bodyRows + '</tbody>';
+  updateKpiStrip(LINES.length ? Math.round(sumUtil / LINES.length) : 0);
   applyRolePermissionsUI();
 }
 
@@ -1559,15 +1697,15 @@ function executeSearchPlan() {
     tbody.innerHTML = rows.map(function(r) {
       var timeText = (normalizeTimeDisplay(r.startTime) || '-') + ' - ' + (normalizeTimeDisplay(r.endTime) || '-');
       return '<tr>' +
-        '<td><b>' + r.planDate + '</b></td>' +
-        '<td><span class="badge bg-info text-dark">' + (r.line || '-') + '</span></td>' +
-        '<td class="small">' + timeText + '</td>' +
-        '<td><b>' + (r.jobNo || '-') + '</b></td>' +
-        '<td class="text-primary">' + (r.partNo || '-') + '</td>' +
-        '<td>' + (r.name || '-') + '</td>' +
+        '<td><b>' + escapeHtml(r.planDate) + '</b></td>' +
+        '<td><span class="badge bg-info text-dark">' + escapeHtml(r.line || '-') + '</span></td>' +
+        '<td class="small">' + escapeHtml(timeText) + '</td>' +
+        '<td><b>' + escapeHtml(r.jobNo || '-') + '</b></td>' +
+        '<td class="text-primary">' + escapeHtml(r.partNo || '-') + '</td>' +
+        '<td>' + escapeHtml(r.name || '-') + '</td>' +
         '<td class="text-end">' + (Number(r.qty) || 0).toLocaleString() + '</td>' +
-        '<td class="small text-muted">' + (r.remark || '') + '</td>' +
-        '<td><button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="jumpToPlanDate(\'' + r.planDate + '\')">เปิดดู</button></td>' +
+        '<td class="small text-muted">' + escapeHtml(r.remark || '') + '</td>' +
+        '<td><button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="jumpToPlanDate(\'' + escapeHtml(r.planDate) + '\')">เปิดดู</button></td>' +
       '</tr>';
     }).join('');
   });
