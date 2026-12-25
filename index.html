@@ -8,43 +8,137 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
 <style>
+  :root {
+    --bg-canvas: #e9eff6;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --border-soft: #cbd5e1;
+    --accent: #0f62fe;
+    --accent-soft: rgba(15, 98, 254, 0.12);
+  }
+
   * { box-sizing: border-box; }
-  body { background-color: #eef2f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 0.82rem; margin: 0; }
-  .top-bar { background: #fff; border-bottom: 1px solid #d0d7de; padding: 8px 14px; }
-  .control-bar { background: #f8fafc; border-bottom: 1px solid #d0d7de; padding: 8px 14px; }
-  .break-bar { background: #fffdf5; border-bottom: 1px solid #e2e8f0; padding: 6px 14px; }
-  .workspace { display: flex; height: calc(100vh - 134px); overflow: hidden; }
-  .gantt-panel { flex: 1; display: flex; flex-direction: column; overflow: auto; background: #fff; border-right: 1px solid #cbd5e1; }
-  .pool-panel { width: 325px; min-width: 290px; background: #f1f5f9; display: flex; flex-direction: column; }
+  body {
+    background: radial-gradient(circle at top right, #dbeafe 0%, var(--bg-canvas) 45%, #e2e8f0 100%);
+    color: #0f172a;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 0.82rem;
+    margin: 0;
+  }
+
+  .top-bar, .control-bar, .break-bar {
+    backdrop-filter: blur(8px);
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid #d0d7de;
+    padding: 8px 14px;
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+  }
+  .control-bar { background: rgba(248, 250, 252, 0.92); }
+  .break-bar { background: rgba(255, 253, 245, 0.95); border-bottom-color: #e2e8f0; padding: 6px 14px; }
+
+  .workspace {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    height: calc(100vh - 134px);
+    overflow: hidden;
+  }
+  .gantt-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  .pool-panel {
+    width: 325px;
+    min-width: 290px;
+    background: #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+  }
 
   .gantt-table { border-collapse: collapse; table-layout: fixed; width: max-content; }
   .gantt-table th, .gantt-table td { border: 1px solid #cbd5e1; padding: 0; vertical-align: middle; }
-  .line-header-col { width: 156px !important; min-width: 156px !important; max-width: 156px !important; position: sticky; left: 0; background: #f8fafc; z-index: 10; padding: 5px 7px !important; }
+  .line-header-col {
+    width: 156px !important; min-width: 156px !important; max-width: 156px !important;
+    position: sticky; left: 0;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%) !important;
+    box-shadow: 2px 0 6px rgba(15, 23, 42, 0.05);
+    z-index: 10; padding: 5px 7px !important;
+  }
   .line-summary { font-size: 0.65rem; color: #475569; line-height: 1.25; margin-top: 2px; }
-  .btn-remove-line { border: none; background: transparent; color: #dc3545; padding: 0 3px; font-size: 0.8rem; line-height: 1; cursor: pointer; opacity: 0.75; }
+  .btn-remove-line { border: none; background: transparent; color: #dc3545; padding: 0 3px; font-size: 0.8rem; line-height: 1; cursor: pointer; opacity: 0.75; transition: transform 0.15s ease, opacity 0.15s ease; }
   .btn-remove-line:hover { opacity: 1; transform: scale(1.15); }
-  .time-slot-header { background: #f1f5f9; text-align: center; font-weight: 600; color: #334155; height: 28px; font-size: 0.75rem; white-space: nowrap; overflow: hidden; }
+  .time-slot-header {
+    background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+    text-align: center; font-weight: 600; color: #334155;
+    height: 28px; font-size: 0.75rem; white-space: nowrap; overflow: hidden;
+    letter-spacing: 0.01em;
+  }
   .line-row { height: 78px; }
-  .line-track { position: relative; height: 76px; background-color: #ffffff; overflow: hidden; }
-  .line-track.drag-over { background-color: #dcfce7 !important; }
+  .line-track { position: relative; height: 76px; background-color: #ffffff; overflow: hidden; transition: background 0.18s ease, box-shadow 0.18s ease; }
+  .line-track.drag-over {
+    background: linear-gradient(90deg, rgba(34, 197, 94, 0.12), rgba(16, 185, 129, 0.22)) !important;
+    box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.55);
+  }
 
   .gantt-block {
-    position: absolute; top: 4px; height: 68px; border-radius: 5px;
+    position: absolute; top: 4px; height: 68px; border-radius: 7px;
     padding: 4px 6px; font-size: 0.7rem; line-height: 1.22; overflow: hidden;
-    cursor: pointer; border: 1px solid rgba(0,0,0,0.22); box-shadow: 0 1px 3px rgba(0,0,0,0.14);
-    transition: transform 0.08s; z-index: 4;
+    cursor: pointer; border: 1px solid rgba(0,0,0,0.22);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease;
+    animation: blockPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    z-index: 4;
   }
-  .gantt-block:hover { z-index: 20; transform: scaleY(1.03); }
+  .gantt-block:hover {
+    z-index: 20;
+    transform: translateY(-2px) scaleY(1.04);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
+    filter: brightness(1.03);
+  }
   .gantt-block.drop-target-block { outline: 2px dashed #0284c7; z-index: 25; }
-  .gantt-block.urgent-block { outline: 2px solid #dc2626; box-shadow: 0 0 0 1px #dc2626, 0 2px 5px rgba(220,38,38,0.28); }
+  .gantt-block.urgent-block {
+    outline: 2px solid #dc2626;
+    animation: blockPopIn 0.28s ease both, urgentPulse 2s ease-in-out infinite;
+  }
   .gantt-block.tykp-empty { border-style: dashed; }
   .block-meta { font-size: 0.65rem; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+  @keyframes blockPopIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes urgentPulse {
+    0%, 100% { box-shadow: 0 0 0 1px #dc2626, 0 2px 6px rgba(220, 38, 38, 0.25); }
+    50% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.35), 0 4px 12px rgba(220, 38, 38, 0.45); }
+  }
+
   .break-overlay {
     position: absolute; top: 0; bottom: 0;
-    background: rgba(71, 85, 105, 0.22);
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(71, 85, 105, 0.16),
+      rgba(71, 85, 105, 0.16) 8px,
+      rgba(148, 163, 184, 0.28) 8px,
+      rgba(148, 163, 184, 0.28) 16px
+    );
+    background-size: 28px 28px;
+    animation: breakStripeMove 9s linear infinite;
     border-left: 1px dashed #475569; border-right: 1px dashed #475569;
     pointer-events: none; z-index: 2;
+  }
+  @keyframes breakStripeMove {
+    0% { background-position: 0 0; }
+    100% { background-position: 28px 0; }
   }
   .break-label {
     font-size: 0.62rem; color: #334155; font-weight: 700;
@@ -54,8 +148,18 @@
 
   .job-card {
     background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid #94a3b8;
-    border-radius: 5px; padding: 7px 9px; margin-bottom: 8px; cursor: grab;
+    border-radius: 9px; padding: 7px 9px; margin-bottom: 8px; cursor: grab;
     box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    animation: cardSlideIn 0.24s ease both;
+  }
+  .job-card:hover {
+    transform: translateX(-2px) translateY(-1px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
+  }
+  @keyframes cardSlideIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   .job-card.tykp-empty { border-left-style: dashed; background: #f8fafc; }
   .job-card.carry-over-card { border-color: #fca5a5; background: #fffafa; }
@@ -73,8 +177,34 @@
 
   #loadingOverlay {
     display: none; position: fixed; inset: 0;
-    background: rgba(15, 23, 42, 0.45); z-index: 2000;
+    background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); z-index: 2000;
     align-items: center; justify-content: center;
+  }
+
+  #uiToastContainer {
+    position: fixed; right: 16px; bottom: 16px; z-index: 3000;
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .ui-toast {
+    pointer-events: auto;
+    background: #0f172a; color: #f8fafc;
+    border-left: 4px solid #38bdf8; border-radius: 8px;
+    padding: 10px 14px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
+    font-size: 0.8rem; animation: toastIn 0.25s ease both;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 768px) {
+    .workspace { flex-direction: column; height: auto; overflow: visible; }
+    .gantt-panel { min-height: 360px; }
+    .pool-panel { width: 100%; min-width: 0; max-height: 420px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
@@ -86,6 +216,8 @@
     <span id="loadingText" class="fw-bold text-dark">กำลังโหลดข้อมูล...</span>
   </div>
 </div>
+
+<div id="uiToastContainer" aria-live="polite"></div>
 
 <div class="top-bar d-flex justify-content-between align-items-center flex-wrap gap-2">
   <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -416,6 +548,22 @@
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbxoUvx-4RR5DfiSFqB-EWzbF5ruF_iX-wTRnKTRP3CuikJIooQVxsLK4x85JMrAng5n/exec';
 
+function showUiToast(message, type) {
+  var box = document.getElementById('uiToastContainer');
+  if (!box) return;
+  var el = document.createElement('div');
+  el.className = 'ui-toast';
+  var colors = { success: '#22c55e', warning: '#f59e0b', danger: '#ef4444', info: '#38bdf8' };
+  el.style.borderLeftColor = colors[type] || colors.info;
+  el.textContent = message;
+  box.appendChild(el);
+  setTimeout(function() {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.25s ease';
+    setTimeout(function() { el.remove(); }, 260);
+  }, 2600);
+}
+
 function callApi(fnName, args) {
   return fetch(API_URL, {
     method: 'POST',
@@ -424,25 +572,20 @@ function callApi(fnName, args) {
     body: JSON.stringify({ action: fnName, args: args || [] })
   })
   .then(function(res) {
-    if (!res.ok) {
-      throw new Error('HTTP ' + res.status + ' จาก Apps Script');
-    }
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' จาก Apps Script');
     return res.text();
   })
   .then(function(rawText) {
     var json;
-    try {
-      json = JSON.parse(rawText);
-    } catch (e) {
+    try { json = JSON.parse(rawText); }
+    catch (e) {
       var trimmed = String(rawText || '').trim();
       if (trimmed.indexOf('<!DOCTYPE') === 0 || trimmed.indexOf('<html') === 0) {
         throw new Error('Apps Script ตอบกลับเป็นหน้า HTML (ตรวจสิทธิ์ Who has access: Anyone และเวอร์ชัน Deploy)');
       }
       throw new Error('ตอบกลับไม่ใช่ JSON: ' + trimmed.slice(0, 120));
     }
-    if (!json || !json.ok) {
-      throw new Error((json && json.error) ? json.error : 'API Error');
-    }
+    if (!json || !json.ok) throw new Error((json && json.error) ? json.error : 'API Error');
     return json.data;
   });
 }
@@ -612,7 +755,7 @@ function savePermissionsToSheet() {
   if (!canManagePermissions()) return;
   var users = Object.keys(permissionsMap).map(function(k) { return permissionsMap[k]; });
   runServer('saveUserPermissions', [{ actor: getCurrentUsername(), users: users }], 'กำลังบันทึกสิทธิ์การใช้งาน...', function(msg) {
-    alert(msg || 'บันทึกสิทธิ์เรียบร้อยแล้ว');
+    showUiToast(msg || 'บันทึกสิทธิ์เรียบร้อยแล้ว', 'success');
     if (permissionsModalInstance) permissionsModalInstance.hide();
     applyRolePermissionsUI();
   });
@@ -641,7 +784,10 @@ function runServer(fnName, args, loadingMsg, onSuccess, onFailure) {
     .catch(function(err) {
       setBusyState(false);
       if (onFailure) onFailure(err);
-      else alert('Error: ' + (err && err.message ? err.message : err));
+      else {
+        showUiToast('เกิดข้อผิดพลาด: ' + (err && err.message ? err.message : err), 'danger');
+        alert('Error: ' + (err && err.message ? err.message : err));
+      }
     });
 }
 
@@ -682,6 +828,7 @@ function resetScheduleConfigForCurrentDate() {
   if (!confirm('รีเซ็ตเวลาทำงานและเบรกของวันที่ ' + dateStr + ' กลับเป็นค่าเริ่มต้นใช่หรือไม่?')) return;
   try { localStorage.removeItem(getScheduleStorageKey(dateStr)); } catch (e) {}
   applyScheduleConfigToInputs(dateStr); onScheduleParamChange();
+  showUiToast('รีเซ็ตเวลาทำงานวันนี้แล้ว', 'info');
 }
 
 function cleanJobKeyStr(val) { return val ? String(val).replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase() : ''; }
@@ -722,6 +869,7 @@ function removeProblemJob(jobId) {
   if (!confirm('ยืนยันลบ Job "' + (info.job.jobNo || '-') + '" ออกจากระบบใช่หรือไม่?')) return;
   problemJobsMap[k] = { jobNo: info.job.jobNo || '', partNo: info.job.partNo || '', reason: String(reason || '').trim() || 'ลบJOB' };
   saveProblemJobs(); enforceUniqueJobsEverywhere(); if (jobDetailModalInstance) jobDetailModalInstance.hide(); markUnsaved(); renderPool(); renderGantt();
+  showUiToast('ลบ Job ออกจากรายการแล้ว', 'warning');
 }
 function restoreProblemJob(jobKey) {
   if (!canEditPlan()) return;
@@ -786,9 +934,7 @@ function saveCustomSecByPart(partNo, newSec) {
   var pKey = cleanPartKeyClient(partNo), secVal = Number(newSec) || 0; if (!pKey || secVal <= 0) return;
   partSecMasterMap[pKey] = secVal;
   try { localStorage.setItem(STORAGE_PART_SEC_KEY, JSON.stringify(partSecMasterMap)); } catch (e) {}
-  callApi('savePartSecMaster', [partNo, secVal, getCurrentUsername()]).catch(function(err) {
-    console.warn('savePartSecMaster failed:', err);
-  });
+  callApi('savePartSecMaster', [partNo, secVal, getCurrentUsername()]).catch(function(err) { console.warn('savePartSecMaster failed:', err); });
 }
 function applySavedPartSecOverrides() {
   var localMap = loadSavedPartSecMap();
@@ -837,6 +983,7 @@ function addNewLine() {
   if (!inputName) return;
   var cleanName = inputName.trim(); if (!cleanName || LINES.indexOf(cleanName) !== -1) return;
   LINES.push(cleanName); lineAssignments[cleanName] = []; saveLinesToStorageForDate(dateStr); markUnsaved(); updateDateLabel(); renderGantt();
+  showUiToast('เพิ่ม ' + cleanName + ' แล้ว', 'info');
 }
 
 function removeCustomLine(lineName) {
@@ -884,10 +1031,7 @@ function getJobScheduleForExport(job) {
   if (sc && (sc.startStr || sc.endStr)) return sc;
   var k = normalizeJobKey(job);
   if (k && savedScheduleMap[k]) return savedScheduleMap[k];
-  return {
-    startStr: normalizeTimeDisplay(job.savedStartTime || ''),
-    endStr: normalizeTimeDisplay(job.savedEndTime || '')
-  };
+  return { startStr: normalizeTimeDisplay(job.savedStartTime || ''), endStr: normalizeTimeDisplay(job.savedEndTime || '') };
 }
 
 function applySavedRowsToLines(savedRows, dateStr) {
@@ -898,10 +1042,7 @@ function applySavedRowsToLines(savedRows, dateStr) {
   (savedRows || []).forEach(function(r, i) {
     var lineName = r && r.line ? String(r.line).trim() : '';
     if (!lineName) return;
-    if (LINES.indexOf(lineName) === -1) {
-      LINES.push(lineName);
-      lineAssignments[lineName] = [];
-    }
+    if (LINES.indexOf(lineName) === -1) { LINES.push(lineName); lineAssignments[lineName] = []; }
 
     var rJobKey = cleanJobKeyStr(r.jobNo);
     var rPartKey = cleanPartKeyClient(r.partNo);
@@ -926,16 +1067,9 @@ function applySavedRowsToLines(savedRows, dateStr) {
 
     var jobObj = matched ? Object.assign({}, matched) : {
       id: rJobKey ? ('job_' + rJobKey + '_' + stamp) : ('date_' + stamp),
-      palletNo: r.palletNo,
-      jobNo: r.jobNo,
-      partNo: r.partNo,
-      name: r.name,
-      qty: r.qty,
-      secPerUnit: r.secPerUnit,
-      tykp: r.tykp,
-      duration: r.duration,
-      status: effectiveStatus,
-      step1: '', step2: '', step3: '', step4: '', step5: '', step6: ''
+      palletNo: r.palletNo, jobNo: r.jobNo, partNo: r.partNo, name: r.name,
+      qty: r.qty, secPerUnit: r.secPerUnit, tykp: r.tykp, duration: r.duration,
+      status: effectiveStatus, step1: '', step2: '', step3: '', step4: '', step5: '', step6: ''
     };
 
     jobObj.qty = Number(r.qty) || jobObj.qty;
@@ -955,11 +1089,7 @@ function applySavedRowsToLines(savedRows, dateStr) {
       lineAssignments[lineName].push(jobObj);
       var normKey = normalizeJobKey(jobObj);
       if (normKey && (jobObj.savedStartTime || jobObj.savedEndTime)) {
-        savedScheduleMap[normKey] = {
-          line: lineName,
-          startStr: jobObj.savedStartTime,
-          endStr: jobObj.savedEndTime
-        };
+        savedScheduleMap[normKey] = { line: lineName, startStr: jobObj.savedStartTime, endStr: jobObj.savedEndTime };
       }
     }
   });
@@ -996,11 +1126,13 @@ function loadData() {
       runServer('loadPlanByDate', [currentDate], 'กำลังโหลดแผนวันที่ ' + currentDate + '...', function(savedRows) {
         clearPlan(true); applySavedRowsToLines(savedRows, currentDate); enforceUniqueJobsEverywhere(); applySavedPartSecOverrides(); renderPool(); renderGantt();
         document.getElementById('statusMsg').textContent = 'โหลดสำเร็จ (' + rawData.length + ' งานรอวางแผน | ด่วน ' + urgentJobNos.length + ' Job)';
+        showUiToast('รีเฟรชข้อมูลสำเร็จ', 'info');
       });
     });
   }, function(err) {
     var msg = (err && err.message) ? err.message : String(err);
     document.getElementById('statusMsg').textContent = 'โหลดไม่สำเร็จ: ' + msg;
+    showUiToast('โหลดข้อมูลไม่สำเร็จ: ' + msg, 'danger');
     alert('Error: ' + msg);
   });
 }
@@ -1134,6 +1266,7 @@ function saveJobTimingEdit(jobId) {
   info.job.qty = newQty; info.job.secPerUnit = newSec; info.job.duration = Math.round(newDur * 10) / 10;
   if (newSec > 0 && info.job.partNo) saveCustomSecByPart(info.job.partNo, newSec);
   markUnsaved(); if (jobDetailModalInstance) jobDetailModalInstance.hide(); renderPool(); renderGantt();
+  showUiToast('อัปเดตเวลา/ชิ้น/วิแล้ว', 'success');
 }
 
 function renderGantt() {
@@ -1204,6 +1337,7 @@ function confirmSplitJob() {
   var insertAt = (typeof pendingOvertimeInfo.insertIndex === 'number' && pendingOvertimeInfo.insertIndex >= 0 && pendingOvertimeInfo.insertIndex <= listCopy.length) ? pendingOvertimeInfo.insertIndex : listCopy.length;
   listCopy.splice(insertAt, 0, assignedJob); lineAssignments[lineName] = listCopy;
   if (overtimeModalInstance) overtimeModalInstance.hide(); pendingOvertimeInfo = null; enforceUniqueJobsEverywhere(); markUnsaved(); renderPool(); renderGantt();
+  showUiToast('แยก Job เรียบร้อยแล้ว', 'info');
 }
 
 function onDragStart(ev, jobId) { if (!canEditPlan()) { ev.preventDefault(); return; } ev.dataTransfer.setData('text/plain', jobId); }
@@ -1242,15 +1376,20 @@ function autoPlan() {
   var eligible = rawData.filter(function(item) { return !isProblemJob(item) && item.status && !isFinishedStatus(item.status); }), idx = 0;
   for (var i = 0; i < eligible.length; i++) { var job = eligible[i], dur = Number(job.duration) || 10, placed = false; for (var attempt = 0; attempt < LINES.length; attempt++) { var ln = LINES[(idx + attempt) % LINES.length], sp = calcJobSpanWithBreaks(lineEndCursors[ln], dur, breaks); if (sp.endMins <= bounds.endMins) { lineAssignments[ln].push(job); lineEndCursors[ln] = sp.endMins + bufferMins; idx = (idx + attempt + 1) % LINES.length; placed = true; break; } } if (!placed) break; }
   enforceUniqueJobsEverywhere(); markUnsaved(); renderPool(); renderGantt();
+  showUiToast('จัดคิว Auto Plan เสร็จแล้ว', 'info');
 }
-function clearPlan(silent) { if (!silent && !canEditPlan()) return; LINES.forEach(function(ln) { lineAssignments[ln] = []; }); if (!silent) markUnsaved(); renderPool(); renderGantt(); }
+function clearPlan(silent) { if (!silent && !canEditPlan()) return; LINES.forEach(function(ln) { lineAssignments[ln] = []; }); if (!silent) { markUnsaved(); showUiToast('ล้างแผนบนหน้าจอแล้ว', 'warning'); } renderPool(); renderGantt(); }
 
 function deleteCurrentDatePlan() {
   if (!canEditPlan()) return;
   var targetDate = getCurrentPlanDateKey(); if (!targetDate || !confirm('ยืนยันลบแผนการผลิตที่บันทึกไว้ของวันที่ ' + targetDate + ' ออกจากชีทใช่หรือไม่?')) return;
   runServer('deletePlanByDate', [targetDate, getCurrentUsername()], 'กำลังลบแผน...', function(msg) {
     clearPlan(true); clearUnsaved();
-    runServer('getPlannedKeysBeforeDate', [targetDate], 'กำลังอัปเดตข้อมูล...', function(prevKeys) { previousPlannedKeys = normalizePlannedKeyList(prevKeys); renderPool(); alert(msg || 'ลบแผนวันที่ ' + targetDate + ' เรียบร้อยแล้ว'); });
+    runServer('getPlannedKeysBeforeDate', [targetDate], 'กำลังอัปเดตข้อมูล...', function(prevKeys) {
+      previousPlannedKeys = normalizePlannedKeyList(prevKeys); renderPool();
+      showUiToast(msg || 'ลบแผนวันที่ ' + targetDate + ' เรียบร้อยแล้ว', 'success');
+      alert(msg || 'ลบแผนวันที่ ' + targetDate + ' เรียบร้อยแล้ว');
+    });
   });
 }
 
@@ -1263,7 +1402,11 @@ function savePlanToSheet() {
   if (!rowsToSave.length) return alert('ยังไม่มีงานใน Line สำหรับบันทึก');
   runServer('saveProductionPlan', [{ planDate: planDate, actor: getCurrentUsername(), rows: rowsToSave }], 'กำลังบันทึกแผน...', function(msg) {
     clearUnsaved();
-    runServer('getPlannedKeysBeforeDate', [planDate], 'กำลังอัปเดตข้อมูล...', function(prevKeys) { previousPlannedKeys = normalizePlannedKeyList(prevKeys); renderPool(); alert(msg || 'บันทึกแผนเรียบร้อยแล้ว'); });
+    runServer('getPlannedKeysBeforeDate', [planDate], 'กำลังอัปเดตข้อมูล...', function(prevKeys) {
+      previousPlannedKeys = normalizePlannedKeyList(prevKeys); renderPool();
+      showUiToast(msg || 'บันทึกแผนเรียบร้อยแล้ว', 'success');
+      alert(msg || 'บันทึกแผนเรียบร้อยแล้ว');
+    });
   });
 }
 
@@ -1282,6 +1425,7 @@ function deleteHistoryPlan() {
   if (!canEditPlan()) return;
   var targetDate = document.getElementById('historyDateSelect').value; if (!targetDate || !confirm('ยืนยันลบแผนการผลิตวันที่ ' + targetDate + ' ออกจากชีทถาวรใช่หรือไม่?')) return;
   runServer('deletePlanByDate', [targetDate, getCurrentUsername()], 'กำลังลบแผนย้อนหลัง...', function(msg) {
+    showUiToast(msg || 'ลบแผนย้อนหลังแล้ว', 'warning');
     alert(msg); if (document.getElementById('planDate').value === targetDate) { clearPlan(true); clearUnsaved(); } openHistoryModal();
   });
 }
@@ -1293,6 +1437,7 @@ function applyHistoryPlan() {
     applyScheduleConfigToInputs(targetDate); applyLinesForSelectedDate(targetDate); clearPlan(true); applySavedRowsToLines(savedRows, targetDate);
     enforceUniqueJobsEverywhere(); applySavedPartSecOverrides(); if (historyModalInstance) historyModalInstance.hide(); renderPool(); renderGantt();
     document.getElementById('statusMsg').textContent = 'กำลังดูแผนย้อนหลังวันที่ ' + targetDate;
+    showUiToast('โหลดแผนย้อนหลังวันที่ ' + targetDate + ' แล้ว', 'info');
   });
 }
 
@@ -1302,23 +1447,15 @@ function openSearchPlanModal() {
     if (el && window.bootstrap) searchPlanModalInstance = new bootstrap.Modal(el);
   }
   var monthInput = document.getElementById('searchPlanMonth');
-  if (monthInput && !monthInput.value) {
-    monthInput.value = getCurrentPlanDateKey().slice(0, 7);
-  }
+  if (monthInput && !monthInput.value) monthInput.value = getCurrentPlanDateKey().slice(0, 7);
   if (searchPlanModalInstance) searchPlanModalInstance.show();
-  setTimeout(function() {
-    var kw = document.getElementById('searchPlanKeyword');
-    if (kw) kw.focus();
-  }, 200);
+  setTimeout(function() { var kw = document.getElementById('searchPlanKeyword'); if (kw) kw.focus(); }, 200);
 }
 
 function executeSearchPlan() {
   var kw = (document.getElementById('searchPlanKeyword').value || '').trim();
   var ym = (document.getElementById('searchPlanMonth').value || '').trim() || 'ALL';
-  if (!kw) {
-    alert('กรุณากรอกคำค้นหา (เช่น JOB No., Part No., ชื่อชิ้นงาน)');
-    return;
-  }
+  if (!kw) return alert('กรุณากรอกคำค้นหา (เช่น JOB No., Part No., ชื่อชิ้นงาน)');
 
   var tbody = document.getElementById('searchPlanTableBody');
   var summary = document.getElementById('searchPlanSummary');
@@ -1354,20 +1491,13 @@ function jumpToPlanDate(dateStr) {
   if (hasUnsavedChanges && !confirm('มีการแก้ไขแผนที่ยังไม่ได้บันทึก ต้องการเปลี่ยนไปดูวันที่ ' + dateStr + ' ใช่หรือไม่?')) return;
   if (searchPlanModalInstance) searchPlanModalInstance.hide();
   document.getElementById('planDate').value = dateStr;
-  lastConfirmedPlanDate = dateStr;
-  clearUnsaved();
-  applyScheduleConfigToInputs(dateStr);
-  applyLinesForSelectedDate(dateStr);
-  clearPlan(true);
+  lastConfirmedPlanDate = dateStr; clearUnsaved();
+  applyScheduleConfigToInputs(dateStr); applyLinesForSelectedDate(dateStr); clearPlan(true);
 
   runServer('getPlannedKeysBeforeDate', [dateStr], 'กำลังตรวจสอบงานวันก่อนหน้า...', function(prevKeys) {
     previousPlannedKeys = normalizePlannedKeyList(prevKeys);
     runServer('loadPlanByDate', [dateStr], 'กำลังโหลดแผนวันที่ ' + dateStr + '...', function(savedRows) {
-      applySavedRowsToLines(savedRows, dateStr);
-      enforceUniqueJobsEverywhere();
-      applySavedPartSecOverrides();
-      renderPool();
-      renderGantt();
+      applySavedRowsToLines(savedRows, dateStr); enforceUniqueJobsEverywhere(); applySavedPartSecOverrides(); renderPool(); renderGantt();
       document.getElementById('statusMsg').textContent = 'กำลังดูแผนวันที่ ' + dateStr;
     });
   });
@@ -1375,332 +1505,94 @@ function jumpToPlanDate(dateStr) {
 
 async function exportExcelForm() {
   try {
-    if (typeof ExcelJS === 'undefined') {
-      alert('ไม่สามารถโหลดไลบรารี ExcelJS ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้ว Refresh หน้าเว็บใหม่');
-      return;
-    }
-
+    if (typeof ExcelJS === 'undefined') return alert('ไม่สามารถโหลดไลบรารี ExcelJS ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้ว Refresh หน้าเว็บใหม่');
     var planDate = document.getElementById('planDate').value || new Date().toISOString().slice(0, 10);
     var partsDate = planDate.split('-');
     var thaiDisplayDate = partsDate.length === 3 ? (partsDate[2] + '/' + partsDate[1] + '/' + partsDate[0]) : planDate;
     var plannerName = (document.getElementById('plannerName') ? document.getElementById('plannerName').value.trim() : '') || 'chanchai';
 
     var exportLines = LINES.slice();
-    var activeLines = exportLines.filter(function(ln) {
-      return (lineAssignments[ln] || []).length > 0;
-    });
-
-    if (!activeLines.length) {
-      alert('ยังไม่มีการจัดคิวงานลงใน Line ใดๆ สำหรับ Export');
-      return;
-    }
+    var activeLines = exportLines.filter(function(ln) { return (lineAssignments[ln] || []).length > 0; });
+    if (!activeLines.length) return alert('ยังไม่มีการจัดคิวงานลงใน Line ใดๆ สำหรับ Export');
 
     setBusyState(true, 'กำลังสร้างไฟล์ Excel...');
-
     var workbook = new ExcelJS.Workbook();
-    var fontMain = { name: 'Tahoma', size: 10 };
-    var fontBold = { name: 'Tahoma', size: 10, bold: true };
-    var fontTitle = { name: 'Tahoma', size: 14, bold: true };
-    var thinBorder = {
-      top: { style: 'thin' }, left: { style: 'thin' },
-      bottom: { style: 'thin' }, right: { style: 'thin' }
-    };
+    var fontMain = { name: 'Tahoma', size: 10 }, fontBold = { name: 'Tahoma', size: 10, bold: true }, fontTitle = { name: 'Tahoma', size: 14, bold: true };
+    var thinBorder = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
 
-    function formatTimeWithSec(tStr) {
-      if (!tStr) return '';
-      var norm = normalizeTimeDisplay(tStr);
-      return norm.length === 5 ? norm + ':00' : norm;
-    }
-
-    function buildExcelRemark(job, isUrg) {
-      var parts = [];
-      if (isUrg) parts.push('งานด่วน');
-      if (job && job.splitRemark) parts.push(job.splitRemark);
-      return parts.join(' | ');
-    }
+    function formatTimeWithSec(tStr) { if (!tStr) return ''; var norm = normalizeTimeDisplay(tStr); return norm.length === 5 ? norm + ':00' : norm; }
+    function buildExcelRemark(job, isUrg) { var parts = []; if (isUrg) parts.push('งานด่วน'); if (job && job.splitRemark) parts.push(job.splitRemark); return parts.join(' | '); }
 
     var usedSheetNames = {};
     function getUniqueSheetName(rawName) {
-      var base = String(rawName || 'Line').replace(/[\\/?*[\]:]/g, '').trim().slice(0, 31) || 'Line';
-      var name = base;
-      var count = 1;
-      while (usedSheetNames[name.toLowerCase()]) {
-        var suffix = '_' + count++;
-        name = base.slice(0, 31 - suffix.length) + suffix;
-      }
-      usedSheetNames[name.toLowerCase()] = true;
-      return name;
+      var base = String(rawName || 'Line').replace(/[\\/?*[\]:]/g, '').trim().slice(0, 31) || 'Line', name = base, count = 1;
+      while (usedSheetNames[name.toLowerCase()]) { var suffix = '_' + count++; name = base.slice(0, 31 - suffix.length) + suffix; }
+      usedSheetNames[name.toLowerCase()] = true; return name;
     }
 
     exportLines.forEach(function(lineName) {
       var items = lineAssignments[lineName] || [];
       var totalQty = items.reduce(function(sum, it) { return sum + (Number(it.qty) || 0); }, 0);
-      var safeSheetName = getUniqueSheetName(lineName);
-      var ws = workbook.addWorksheet(safeSheetName, {
-        pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 }
-      });
-
-      ws.columns = [
-        { width: 6 }, { width: 16 }, { width: 26 }, { width: 11 }, { width: 11 },
-        { width: 10 }, { width: 11 }, { width: 11 }, { width: 10 }, { width: 14 },
-        { width: 14 }, { width: 18 }, { width: 24 }
-      ];
-
-      ws.getRow(1).height = 32;
-      ws.mergeCells('A1:I1');
-      ws.getCell('A1').value = 'PLAN PACKING : ' + lineName;
-      ws.getCell('A1').font = fontTitle;
-      ws.getCell('A1').alignment = { vertical: 'middle', horizontal: 'center' };
-
-      ws.mergeCells('J1:K1');
-      ws.getCell('J1').value = thaiDisplayDate;
-      ws.getCell('J1').font = { name: 'Tahoma', size: 11, bold: true };
-      ws.getCell('J1').alignment = { vertical: 'middle', horizontal: 'center' };
-
-      ws.mergeCells('L1:M1');
-      ws.getCell('L1').value = 'แผ่นที่ 1/1';
-      ws.getCell('L1').font = fontBold;
-      ws.getCell('L1').alignment = { vertical: 'middle', horizontal: 'center' };
-
-      ws.getRow(2).height = 24;
-      ws.mergeCells('A2:C2');
-      ws.getCell('A2').value = 'ผู้วางแผน ' + plannerName;
-      ws.getCell('A2').font = fontMain;
-      ws.getCell('A2').alignment = { vertical: 'middle', horizontal: 'left' };
-
-      ws.mergeCells('D2:F2');
-      ws.getCell('D2').value = 'พนักงานแพ็ค 1 : ____________________';
-      ws.getCell('D2').font = fontMain;
-      ws.getCell('D2').alignment = { vertical: 'middle', horizontal: 'left' };
-
-      ws.mergeCells('G2:J2');
-      ws.getCell('G2').value = 'พนักงานแพ็ค 2 : ____________________';
-      ws.getCell('G2').font = fontMain;
-      ws.getCell('G2').alignment = { vertical: 'middle', horizontal: 'left' };
-
-      ws.mergeCells('K2:M2');
-      ws.getCell('K2').value = 'พนักงานแพ็ค 3 : ____________________';
-      ws.getCell('K2').font = fontMain;
-      ws.getCell('K2').alignment = { vertical: 'middle', horizontal: 'left' };
-
-      ws.getRow(3).height = 24;
-      ws.mergeCells('A3:F3');
-      ws.getCell('A3').value = 'Plan : ' + totalQty.toLocaleString() + ' ชิ้น , ' + items.length + ' รายการ';
-      ws.getCell('A3').font = fontBold;
-      ws.getCell('A3').alignment = { vertical: 'middle', horizontal: 'left' };
-
-      ws.mergeCells('G3:M3');
-      ws.getCell('G3').value = 'Actual : _______________________ ชิ้น , _______________________ รายการ';
-      ws.getCell('G3').font = fontBold;
-      ws.getCell('G3').alignment = { vertical: 'middle', horizontal: 'left' };
-
-      ws.getRow(4).height = 22;
-      ws.getRow(5).height = 24;
-
-      ws.mergeCells('A4:A5'); ws.getCell('A4').value = 'No.';
-      ws.mergeCells('B4:B5'); ws.getCell('B4').value = 'Part number';
-      ws.mergeCells('C4:C5'); ws.getCell('C4').value = 'Parts name';
-      ws.mergeCells('D4:F4'); ws.getCell('D4').value = 'Plan';
-      ws.mergeCells('G4:I4'); ws.getCell('G4').value = 'Actual';
-      ws.mergeCells('J4:J5'); ws.getCell('J4').value = 'รหัสอะไหล่\nที่ชิ้นงาน';
-      ws.mergeCells('K4:K5'); ws.getCell('K4').value = 'รหัส label';
-      ws.mergeCells('L4:L5'); ws.getCell('L4').value = 'เลขที่เอกสาร\n(Receiving tag)';
-      ws.mergeCells('M4:M5'); ws.getCell('M4').value = 'บันทึกความผิดปกติ';
-
-      ws.getCell('D5').value = 'Start';
-      ws.getCell('E5').value = 'End';
-      ws.getCell('F5').value = 'Volume';
-      ws.getCell('G5').value = 'Start';
-      ws.getCell('H5').value = 'End';
-      ws.getCell('I5').value = 'Volume';
-
-      for (var r = 1; r <= 5; r++) {
-        for (var c = 1; c <= 13; c++) {
-          var cell = ws.getRow(r).getCell(c);
-          cell.border = thinBorder;
-          if (r >= 4) {
-            cell.font = fontBold;
-            cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-          }
-        }
-      }
-
+      var ws = workbook.addWorksheet(getUniqueSheetName(lineName), { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 } });
+      ws.columns = [{ width: 6 }, { width: 16 }, { width: 26 }, { width: 11 }, { width: 11 }, { width: 10 }, { width: 11 }, { width: 11 }, { width: 10 }, { width: 14 }, { width: 14 }, { width: 18 }, { width: 24 }];
+      ws.getRow(1).height = 32; ws.mergeCells('A1:I1'); ws.getCell('A1').value = 'PLAN PACKING : ' + lineName; ws.getCell('A1').font = fontTitle; ws.getCell('A1').alignment = { vertical: 'middle', horizontal: 'center' };
+      ws.mergeCells('J1:K1'); ws.getCell('J1').value = thaiDisplayDate; ws.getCell('J1').font = { name: 'Tahoma', size: 11, bold: true }; ws.getCell('J1').alignment = { vertical: 'middle', horizontal: 'center' };
+      ws.mergeCells('L1:M1'); ws.getCell('L1').value = 'แผ่นที่ 1/1'; ws.getCell('L1').font = fontBold; ws.getCell('L1').alignment = { vertical: 'middle', horizontal: 'center' };
+      ws.getRow(2).height = 24; ws.mergeCells('A2:C2'); ws.getCell('A2').value = 'ผู้วางแผน ' + plannerName; ws.getCell('A2').font = fontMain;
+      ws.mergeCells('D2:F2'); ws.getCell('D2').value = 'พนักงานแพ็ค 1 : ____________________'; ws.getCell('D2').font = fontMain;
+      ws.mergeCells('G2:J2'); ws.getCell('G2').value = 'พนักงานแพ็ค 2 : ____________________'; ws.getCell('G2').font = fontMain;
+      ws.mergeCells('K2:M2'); ws.getCell('K2').value = 'พนักงานแพ็ค 3 : ____________________'; ws.getCell('K2').font = fontMain;
+      ws.getRow(3).height = 24; ws.mergeCells('A3:F3'); ws.getCell('A3').value = 'Plan : ' + totalQty.toLocaleString() + ' ชิ้น , ' + items.length + ' รายการ'; ws.getCell('A3').font = fontBold;
+      ws.mergeCells('G3:M3'); ws.getCell('G3').value = 'Actual : _______________________ ชิ้น , _______________________ รายการ'; ws.getCell('G3').font = fontBold;
+      ws.getRow(4).height = 22; ws.getRow(5).height = 24;
+      ws.mergeCells('A4:A5'); ws.getCell('A4').value = 'No.'; ws.mergeCells('B4:B5'); ws.getCell('B4').value = 'Part number'; ws.mergeCells('C4:C5'); ws.getCell('C4').value = 'Parts name';
+      ws.mergeCells('D4:F4'); ws.getCell('D4').value = 'Plan'; ws.mergeCells('G4:I4'); ws.getCell('G4').value = 'Actual';
+      ws.mergeCells('J4:J5'); ws.getCell('J4').value = 'รหัสอะไหล่\nที่ชิ้นงาน'; ws.mergeCells('K4:K5'); ws.getCell('K4').value = 'รหัส label';
+      ws.mergeCells('L4:L5'); ws.getCell('L4').value = 'เลขที่เอกสาร\n(Receiving tag)'; ws.mergeCells('M4:M5'); ws.getCell('M4').value = 'บันทึกความผิดปกติ';
+      ws.getCell('D5').value = 'Start'; ws.getCell('E5').value = 'End'; ws.getCell('F5').value = 'Volume'; ws.getCell('G5').value = 'Start'; ws.getCell('H5').value = 'End'; ws.getCell('I5').value = 'Volume';
+      for (var r = 1; r <= 5; r++) for (var c = 1; c <= 13; c++) { var cell = ws.getRow(r).getCell(c); cell.border = thinBorder; if (r >= 4) { cell.font = fontBold; cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } }; } }
       items.forEach(function(job, idx) {
-        var rowNum = 6 + idx;
-        var sc = getJobScheduleForExport(job);
-        var row = ws.getRow(rowNum);
-        var isUrg = isUrgentJob(job);
-        var remarkText = buildExcelRemark(job, isUrg);
+        var rowNum = 6 + idx, sc = getJobScheduleForExport(job), row = ws.getRow(rowNum), isUrg = isUrgentJob(job), remarkText = buildExcelRemark(job, isUrg);
         row.height = 22;
-
-        row.getCell(1).value = idx + 1;
-        row.getCell(2).value = job.partNo || '';
-        row.getCell(3).value = job.name || '';
-        row.getCell(4).value = formatTimeWithSec(sc.startStr);
-        row.getCell(5).value = formatTimeWithSec(sc.endStr);
-        row.getCell(6).value = Number(job.qty) || 0;
-        row.getCell(6).numFmt = '#,##0';
-        row.getCell(7).value = '';
-        row.getCell(8).value = '';
-        row.getCell(9).value = '';
-        row.getCell(10).value = '';
-        row.getCell(11).value = '';
-        row.getCell(12).value = job.jobNo || '';
-        row.getCell(13).value = remarkText;
-
-        for (var c = 1; c <= 13; c++) {
-          var cell = row.getCell(c);
-          cell.font = (remarkText && c === 13) ? fontBold : fontMain;
-          cell.border = thinBorder;
-          cell.alignment = {
-            vertical: 'middle',
-            horizontal: (c === 3 || c === 13) ? 'left' : 'center'
-          };
-        }
+        row.getCell(1).value = idx + 1; row.getCell(2).value = job.partNo || ''; row.getCell(3).value = job.name || '';
+        row.getCell(4).value = formatTimeWithSec(sc.startStr); row.getCell(5).value = formatTimeWithSec(sc.endStr);
+        row.getCell(6).value = Number(job.qty) || 0; row.getCell(6).numFmt = '#,##0';
+        row.getCell(12).value = job.jobNo || ''; row.getCell(13).value = remarkText;
+        for (var c = 1; c <= 13; c++) { var cell = row.getCell(c); cell.font = (remarkText && c === 13) ? fontBold : fontMain; cell.border = thinBorder; cell.alignment = { vertical: 'middle', horizontal: (c === 3 || c === 13) ? 'left' : 'center' }; }
       });
     });
 
-    var qcSheet = workbook.addWorksheet(getUniqueSheetName('QC-Supply'), {
-      pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 }
-    });
-
-    qcSheet.columns = [
-      { width: 7 }, { width: 7 }, { width: 15 }, { width: 24 }, { width: 10 },
-      { width: 10 }, { width: 9 }, { width: 11 }, { width: 11 }, { width: 12 },
-      { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 },
-      { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 },
-      { width: 18 }, { width: 9 }
-    ];
-
-    qcSheet.getRow(1).height = 28;
-    qcSheet.mergeCells('A1:V1');
-    qcSheet.getCell('A1').value = 'Check List การตรวจสอบคุณภาพการ Packing';
-    qcSheet.getCell('A1').font = fontTitle;
-    qcSheet.getCell('A1').alignment = { vertical: 'middle', horizontal: 'center' };
-
-    qcSheet.getRow(2).height = 22;
-    qcSheet.mergeCells('A2:D2');
-    qcSheet.getCell('A2').value = 'ผู้ออกแผน : ' + plannerName + ' Sign : ____________';
-    qcSheet.mergeCells('E2:J2');
-    qcSheet.getCell('E2').value = 'Supply APLL : ________________________';
-    qcSheet.mergeCells('K2:T2');
-    qcSheet.getCell('K2').value = 'QC APLL : ________________________';
-    qcSheet.mergeCells('U2:V2');
-    qcSheet.getCell('U2').value = 'วันที่ : ' + thaiDisplayDate;
-
-    qcSheet.getRow(3).height = 22;
-    qcSheet.getRow(4).height = 85;
-
-    var staticHeaders = [
-      { range: 'A3:A4', text: 'Line' },
-      { range: 'B3:B4', text: 'Item No' },
-      { range: 'C3:C4', text: 'Part No.' },
-      { range: 'D3:D4', text: 'Part name' },
-      { range: 'E3:E4', text: 'Start' },
-      { range: 'F3:F4', text: 'End' },
-      { range: 'G3:G4', text: 'Volume' },
-      { range: 'H3:H4', text: 'Booking\nArea' },
-      { range: 'I3:I4', text: 'Checking\ntime\n/Supply\ntime' },
-      { range: 'J3:J4', text: 'จำนวนที่ส่งมอบ :\nQC ท้ายไลน์\nSupply หัวไลน์' }
-    ];
-    staticHeaders.forEach(function(h) {
-      qcSheet.mergeCells(h.range);
-      var topLeft = h.range.split(':')[0];
-      qcSheet.getCell(topLeft).value = h.text;
-    });
-
-    qcSheet.mergeCells('K3:T3');
-    qcSheet.getCell('K3').value = 'บรรจุภัณฑ์ถูกต้อง';
-
-    var qcSubHeaders = [
-      'เทียบกับงานตัวอย่าง',
-      'ความถูกต้องของ Label',
-      'step การแพ็คถูกต้อง',
-      'ซีลกันสนิมตาม STD',
-      'สติ๊กเกอร์เพิ่มเติม',
-      'จุดสังเกตุตาม STD',
-      'สุ่มเช็คการนับจำนวน 3%',
-      'สุ่มชั่งน้ำหนัก',
-      'การจัดเรียงบนพาเลท',
-      'วัดชิ้นงาน'
-    ];
-    qcSubHeaders.forEach(function(txt, i) {
-      var cell = qcSheet.getRow(4).getCell(11 + i);
-      cell.value = txt;
-      cell.alignment = { vertical: 'middle', horizontal: 'center', textRotation: 90, wrapText: true };
-    });
-
-    qcSheet.mergeCells('U3:V3');
-    qcSheet.getCell('U3').value = 'บันทึกความผิดปกติ';
-    qcSheet.getCell('U4').value = 'รายละเอียด';
-    qcSheet.getCell('V4').value = 'SKC\nรับทราบ';
-
-    for (var r = 1; r <= 4; r++) {
-      for (var c = 1; c <= 22; c++) {
-        var cell = qcSheet.getRow(r).getCell(c);
-        cell.border = thinBorder;
-        if (r === 2) {
-          cell.font = fontMain;
-          cell.alignment = { vertical: 'middle', horizontal: 'left' };
-        } else if (r >= 3) {
-          cell.font = { name: 'Tahoma', size: 8.5, bold: true };
-          if (!(r === 4 && c >= 11 && c <= 20)) {
-            cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-          }
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-        }
-      }
-    }
+    var qcSheet = workbook.addWorksheet(getUniqueSheetName('QC-Supply'), { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 } });
+    qcSheet.columns = [{ width: 7 }, { width: 7 }, { width: 15 }, { width: 24 }, { width: 10 }, { width: 10 }, { width: 9 }, { width: 11 }, { width: 11 }, { width: 12 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 4.5 }, { width: 18 }, { width: 9 }];
+    qcSheet.getRow(1).height = 28; qcSheet.mergeCells('A1:V1'); qcSheet.getCell('A1').value = 'Check List การตรวจสอบคุณภาพการ Packing'; qcSheet.getCell('A1').font = fontTitle; qcSheet.getCell('A1').alignment = { vertical: 'middle', horizontal: 'center' };
+    qcSheet.getRow(2).height = 22; qcSheet.mergeCells('A2:D2'); qcSheet.getCell('A2').value = 'ผู้ออกแผน : ' + plannerName + ' Sign : ____________'; qcSheet.mergeCells('E2:J2'); qcSheet.getCell('E2').value = 'Supply APLL : ________________________'; qcSheet.mergeCells('K2:T2'); qcSheet.getCell('K2').value = 'QC APLL : ________________________'; qcSheet.mergeCells('U2:V2'); qcSheet.getCell('U2').value = 'วันที่ : ' + thaiDisplayDate;
+    qcSheet.getRow(3).height = 22; qcSheet.getRow(4).height = 85;
+    [{ range: 'A3:A4', text: 'Line' }, { range: 'B3:B4', text: 'Item No' }, { range: 'C3:C4', text: 'Part No.' }, { range: 'D3:D4', text: 'Part name' }, { range: 'E3:E4', text: 'Start' }, { range: 'F3:F4', text: 'End' }, { range: 'G3:G4', text: 'Volume' }, { range: 'H3:H4', text: 'Booking\nArea' }, { range: 'I3:I4', text: 'Checking\ntime\n/Supply\ntime' }, { range: 'J3:J4', text: 'จำนวนที่ส่งมอบ :\nQC ท้ายไลน์\nSupply หัวไลน์' }].forEach(function(h) { qcSheet.mergeCells(h.range); qcSheet.getCell(h.range.split(':')[0]).value = h.text; });
+    qcSheet.mergeCells('K3:T3'); qcSheet.getCell('K3').value = 'บรรจุภัณฑ์ถูกต้อง';
+    ['เทียบกับงานตัวอย่าง', 'ความถูกต้องของ Label', 'step การแพ็คถูกต้อง', 'ซีลกันสนิมตาม STD', 'สติ๊กเกอร์เพิ่มเติม', 'จุดสังเกตุตาม STD', 'สุ่มเช็คการนับจำนวน 3%', 'สุ่มชั่งน้ำหนัก', 'การจัดเรียงบนพาเลท', 'วัดชิ้นงาน'].forEach(function(txt, i) { var cell = qcSheet.getRow(4).getCell(11 + i); cell.value = txt; cell.alignment = { vertical: 'middle', horizontal: 'center', textRotation: 90, wrapText: true }; });
+    qcSheet.mergeCells('U3:V3'); qcSheet.getCell('U3').value = 'บันทึกความผิดปกติ'; qcSheet.getCell('U4').value = 'รายละเอียด'; qcSheet.getCell('V4').value = 'SKC\nรับทราบ';
+    for (var r = 1; r <= 4; r++) for (var c = 1; c <= 22; c++) { var cell = qcSheet.getRow(r).getCell(c); cell.border = thinBorder; if (r === 2) { cell.font = fontMain; cell.alignment = { vertical: 'middle', horizontal: 'left' }; } else if (r >= 3) { cell.font = { name: 'Tahoma', size: 8.5, bold: true }; if (!(r === 4 && c >= 11 && c <= 20)) cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } }; } }
 
     var qcRowIdx = 5;
     activeLines.forEach(function(lineName) {
-      var lineShort = lineName.replace(/^Line\s*/i, '');
-      var items = lineAssignments[lineName] || [];
+      var lineShort = lineName.replace(/^Line\s*/i, ''), items = lineAssignments[lineName] || [];
       items.forEach(function(job, idx) {
-        var sc = getJobScheduleForExport(job);
-        var row = qcSheet.getRow(qcRowIdx++);
-        var isUrg = isUrgentJob(job);
-        var remarkText = buildExcelRemark(job, isUrg);
+        var sc = getJobScheduleForExport(job), row = qcSheet.getRow(qcRowIdx++), isUrg = isUrgentJob(job), remarkText = buildExcelRemark(job, isUrg);
         row.height = 20;
-
-        row.getCell(1).value = lineShort;
-        row.getCell(2).value = idx + 1;
-        row.getCell(3).value = job.partNo || '';
-        row.getCell(4).value = job.name || '';
-        row.getCell(5).value = formatTimeWithSec(sc.startStr);
-        row.getCell(6).value = formatTimeWithSec(sc.endStr);
-        row.getCell(7).value = Number(job.qty) || 0;
-        row.getCell(7).numFmt = '#,##0';
-        row.getCell(8).value = job.palletNo || '';
-        row.getCell(21).value = remarkText;
-
-        for (var c = 1; c <= 22; c++) {
-          var cell = row.getCell(c);
-          cell.font = (remarkText && c === 21) ? { name: 'Tahoma', size: 9, bold: true } : { name: 'Tahoma', size: 9 };
-          cell.border = thinBorder;
-          cell.alignment = {
-            vertical: 'middle',
-            horizontal: c === 4 ? 'left' : 'center'
-          };
-        }
+        row.getCell(1).value = lineShort; row.getCell(2).value = idx + 1; row.getCell(3).value = job.partNo || ''; row.getCell(4).value = job.name || '';
+        row.getCell(5).value = formatTimeWithSec(sc.startStr); row.getCell(6).value = formatTimeWithSec(sc.endStr);
+        row.getCell(7).value = Number(job.qty) || 0; row.getCell(7).numFmt = '#,##0'; row.getCell(8).value = job.palletNo || ''; row.getCell(21).value = remarkText;
+        for (var c = 1; c <= 22; c++) { var cell = row.getCell(c); cell.font = (remarkText && c === 21) ? { name: 'Tahoma', size: 9, bold: true } : { name: 'Tahoma', size: 9 }; cell.border = thinBorder; cell.alignment = { vertical: 'middle', horizontal: c === 4 ? 'left' : 'center' }; }
       });
     });
 
     var buffer = await workbook.xlsx.writeBuffer();
     var blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     var fileName = 'Production_Plan_' + planDate + '.xlsx';
-
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function() {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 100);
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = fileName; document.body.appendChild(a); a.click();
+    setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+    showUiToast('ส่งออกไฟล์ ' + fileName + ' แล้ว', 'success');
   } catch (err) {
     console.error('Export Excel Error:', err);
     alert('เกิดข้อผิดพลาดในการ Export Excel:\n' + (err && err.message ? err.message : err));
